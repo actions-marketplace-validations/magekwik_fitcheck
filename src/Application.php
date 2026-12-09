@@ -28,6 +28,7 @@ final class Application extends ConsoleApplication
             new Command\DataUpdateCommand(),
             new Command\InitCommand(),
             new Command\SecurityMapCommand(),
+            new Command\SecurityAuditCommand(),
         ]);
     }
 
