@@ -2,7 +2,7 @@
 
 Dec 9, 2026 · @Kanaka Kishore Kandregula
 
-**Status, 9 December 2026:** Phase 1 (Map) is built as `magekwik-fitcheck security:map` and `command: security:map` in the Action ([docs/security-map.md](security-map.md)). Phases 2 to 4 are blocked on the decisions in [Review, 9 December 2026](#review-9-december-2026). Corrections made in this brief during the build are marked "(corrected)".
+**Status, 9 December 2026:** Phase 1 (Map) is built as `magekwik-fitcheck security:map` and `command: security:map` in the Action. Phase 2 (Audit) is built as `security:audit`: slicer, sink catalogue, auditor through a model command of the user's choice, `findings.json`, Markdown and SARIF ([docs/security-map.md](security-map.md), results in [docs/security-benchmark.md](security-benchmark.md)). Phases 3 and 4 wait on the decisions in [Review, 9 December 2026](#review-9-december-2026). Corrections made in this brief during the build are marked "(corrected)".
 
 ## Purpose and scope
 
@@ -299,7 +299,7 @@ Read against the repo's hard rules (`CLAUDE.md`), `ROADMAP.md` and a real run on
 
 **Decisions needed before Phase 2**
 
-1. **Stage 4 breaks hard rule 2.** Sending code slices to a model provider is source code leaving the runner. Bring-your-own-key keeps the contract between the client and their provider, but the rule still has to change for the security mode, and the privacy page has to say so. The Magekwik-proxied key also makes MageKwik's backend call a model API on its own billing.
+1. **Stage 4 breaks hard rule 2.** Sending code slices to a model provider is source code leaving the runner. Bring-your-own-key keeps the contract between the client and their provider, but the rule still has to change for the security mode, and the privacy page has to say so. The Magekwik-proxied key also makes MageKwik's backend call a model API on its own billing. **Partly decided, 9 December 2026:** Phase 2 was built at Kishore's request with stage 4 opt-in, through the user's own model command, slices only, off with `--offline`. Still open: a built-in bring-your-own-key provider (it means adding the Anthropic PHP SDK) and the proxied key.
 2. **Stage 5 breaks hard rule 3.** The reproducer runs `composer install`, boots Magento and sends requests to it. That is the point of the proof step, so the rule needs a security-mode exception, scoped to a throwaway container in the client's runner.
 3. **Roadmap order.** `ROADMAP.md` keeps every paid feature behind Gate 2 (50 repos or 10 agencies). Phase 4 here adds Stripe and licences for a second paid product. Either this brief gets its own gate, or Phases 2 to 4 wait for Gate 2.
 4. **Employer contract** (already a risk below): settle it before the thingstoall post in go-to-market step 1, since that is the first public use.
@@ -322,4 +322,11 @@ Read against the repo's hard rules (`CLAUDE.md`), `ROADMAP.md` and a real run on
 - In a fresh clone (no `vendor/`, as in CI): 20 anonymous entry points in custom code, and 17 private modules listed as not mapped.
 
 None of these is a confirmed flaw. They are the doors the audit stage would read first.
+
+**Phase 2 acceptance, 9 December 2026**
+
+- Benchmark recall: 12 of 12 vulnerable modules caught, 0 of 12 guarded modules reported (target: at least 80%, and none). The modules were written for the benchmark and are easier than real code; public known-vulnerable versions still need adding.
+- Every model output passed schema validation: 0 errors in 24 benchmark calls and 14 thingstoall calls. Invalid output is retried once, then recorded as an error.
+- thingstoall run time: 14 slices from the store's own modules, 0 candidates, 110 seconds of model time. With paid modules installed the map gives 27 slices, about 4 minutes at the same rate: well under 30. The paid-module slices were not sent to a model, because extension licence terms are an open risk (see Risks).
+- Model: Claude Code CLI in print mode with no tools, as the user's model command. The built-in bring-your-own-key provider and the Magekwik-proxied key are not built (decision 1 above).
 

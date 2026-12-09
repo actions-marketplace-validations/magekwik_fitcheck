@@ -4,7 +4,7 @@
 # make the base ref available, then run the CLI. All checking and reporting is in the CLI.
 #
 # Environment:
-#   FITCHECK_COMMAND      check (default), scan or security:map; check falls back to scan outside a PR or MR
+#   FITCHECK_COMMAND      check (default), scan, security:map or security:audit; check falls back to scan outside a PR or MR
 #   FITCHECK_SECURITY_OUTPUT_DIR  where security:map writes its JSON files (default fitcheck-security)
 #   FITCHECK_WORKING_DIR  directory to check (default .)
 #   FITCHECK_FAIL_ON      blocked (default), review or never
@@ -35,6 +35,21 @@ fetch() {
 has_commit() {
     git -C "$WORKDIR" rev-parse --verify --quiet "$1^{commit}" >/dev/null 2>&1
 }
+
+if [ "$COMMAND" = "security:audit" ]; then
+    # FitCheck Security stages 1 to 4. Stage 4 only runs when FITCHECK_AI_COMMAND names a model
+    # command available in this container; otherwise it stops after slicing. Never fails the job.
+    OUT="${FITCHECK_SECURITY_OUTPUT_DIR:-fitcheck-security}"
+    # shellcheck disable=SC2086
+    set -- ${FITCHECK_ARGS:-} "$@"
+    magekwik-fitcheck security:audit --working-dir="$WORKDIR" --output-dir="$OUT" --sarif-path-prefix="$WORKDIR" "$@"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        for f in summary.md report.md; do
+            [ -f "$OUT/$f" ] && cat "$OUT/$f" >> "$GITHUB_STEP_SUMMARY"
+        done
+    fi
+    exit 0
+fi
 
 if [ "$COMMAND" = "security:map" ]; then
     # FitCheck Security entry-point map: static and offline, never fails the job. The Markdown

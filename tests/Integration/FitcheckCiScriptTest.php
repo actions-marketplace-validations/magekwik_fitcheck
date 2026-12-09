@@ -72,6 +72,12 @@ final class FitcheckCiScriptTest extends TestCase
         self::assertSame(['security:map', '--working-dir=' . $this->repo, '--output-dir=fitcheck-security', '--reporter=text'], $args);
     }
 
+    public function testSecurityAuditPassesTheStoreDirectoryForSarifPaths(): void
+    {
+        $args = $this->args(['FITCHECK_COMMAND' => 'security:audit']);
+        self::assertSame(['security:audit', '--working-dir=' . $this->repo, '--output-dir=fitcheck-security', '--sarif-path-prefix=' . $this->repo], $args);
+    }
+
     public function testOutsideAPullRequestItScans(): void
     {
         self::assertSame('scan', $this->args([])[0]);
