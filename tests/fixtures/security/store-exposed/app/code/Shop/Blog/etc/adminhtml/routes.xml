@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config>
+    <router id="admin">
+        <route id="blogadmin" frontName="blogadmin">
+            <module name="Shop_Blog"/>
+        </route>
+    </router>
+</config>

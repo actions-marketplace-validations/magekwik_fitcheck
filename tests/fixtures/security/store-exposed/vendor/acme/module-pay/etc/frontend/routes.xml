@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="acmepay" frontName="acmepay"><module name="Acme_Pay"/></route></router></config>

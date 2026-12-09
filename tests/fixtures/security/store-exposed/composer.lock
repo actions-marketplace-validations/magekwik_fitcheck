@@ -1,0 +1,10 @@
+{
+    "content-hash": "fixture",
+    "packages": [
+        {"name": "magento/module-newsletter", "version": "100.4.9", "type": "magento2-module", "dist": {"url": "https://repo.magento.com/archives/magento/module-newsletter/x.zip"}},
+        {"name": "acme/module-pay", "version": "2.1.0", "type": "magento2-module", "autoload": {"psr-4": {"Acme\\Pay\\": ""}}, "dist": {"url": "https://repo.magento.com/archives/acme/module-pay/x.zip"}},
+        {"name": "vendorx/module-missing", "version": "1.0.0", "type": "magento2-module", "notification-url": "https://vendorx.example/downloads/"},
+        {"name": "open/module-reviews", "version": "3.0.0", "type": "magento2-module", "notification-url": "https://packagist.org/downloads/"}
+    ],
+    "packages-dev": []
+}

@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Magekwik\FitCheck\Security;
+
+/** One place where a request from outside reaches module code. */
+final class EntryPoint
+{
+    public const REST = 'rest';
+    public const CONTROLLER = 'controller';
+    public const ROUTER = 'router';
+    public const ADMIN_CONTROLLER = 'admin_controller';
+    public const GRAPHQL = 'graphql';
+    public const PLUGIN = 'plugin';
+    public const OBSERVER = 'observer';
+    public const STRAY_SCRIPT = 'stray_script';
+    public const CRON = 'cron';
+    public const CONSUMER = 'consumer';
+    public const TEMPLATE_DIRECTIVE = 'template_directive';
+
+    public const LABELS = [
+        self::REST => 'REST route',
+        self::CONTROLLER => 'Frontend controller',
+        self::ROUTER => 'Custom router',
+        self::ADMIN_CONTROLLER => 'Admin controller',
+        self::GRAPHQL => 'GraphQL operation',
+        self::PLUGIN => 'Plugin on a reachable class',
+        self::OBSERVER => 'Observer on a guest event',
+        self::STRAY_SCRIPT => 'Script under pub/',
+        self::CRON => 'Cron job (second order)',
+        self::CONSUMER => 'Queue consumer (second order)',
+        self::TEMPLATE_DIRECTIVE => 'Template filter call',
+    ];
+
+    /** Flags with a plain-English meaning, shown in reports. */
+    public const FLAG_TEXT = [
+        'csrf_exempt' => 'CSRF check switched off (validateForCsrf returns true)',
+        'webhook' => 'looks like a webhook or payment callback',
+        'no_signature_check' => 'webhook with no visible signature or secret check',
+        'missing_admin_resource' => 'no ADMIN_RESOURCE, so any admin user can call it',
+        'not_backend_action' => 'admin URL whose class is not a backend action, so the admin login check may not run',
+        'isallowed_true' => '_isAllowed() returns true, so any admin user can call it',
+        'second_order' => 'runs later on data a guest request can write',
+        'preference_override' => 'core handler replaced by a preference',
+        'extended' => 'core entry point with custom or private code attached',
+        'customer_bound' => 'customer ID forced from the token',
+        'upload_dir_php' => 'PHP file in pub/media or pub/static, a common web shell location',
+    ];
+
+    /**
+     * @param list<string> $flags
+     * @param array<string, mixed> $extra
+     */
+    public function __construct(
+        public readonly string $type,
+        public readonly string $route,
+        public readonly ?string $httpMethod,
+        public readonly string $auth,
+        public readonly string $authBasis,
+        public readonly string $module,
+        public readonly string $origin,
+        public readonly ?string $handlerClass,
+        public readonly ?string $handlerMethod,
+        public readonly ?string $file,
+        public readonly ?int $line,
+        public readonly bool $resolved,
+        public readonly ?string $unresolvedReason = null,
+        public array $flags = [],
+        public array $extra = [],
+    ) {}
+
+    public function flag(string $flag): void
+    {
+        if (!in_array($flag, $this->flags, true)) {
+            $this->flags[] = $flag;
+        }
+    }
+
+    public function has(string $flag): bool
+    {
+        return in_array($flag, $this->flags, true);
+    }
+
+    public function isSecondOrder(): bool
+    {
+        return $this->type === self::CRON || $this->type === self::CONSUMER;
+    }
+
+    public function handler(): string
+    {
+        if ($this->handlerClass === null) {
+            return '(unresolved)';
+        }
+
+        return $this->handlerMethod === null ? $this->handlerClass : $this->handlerClass . '::' . $this->handlerMethod;
+    }
+
+    public function display(): string
+    {
+        return $this->httpMethod === null ? $this->route : $this->httpMethod . ' ' . $this->route;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => $this->type,
+            'route' => $this->route,
+            'http_method' => $this->httpMethod,
+            'auth' => $this->auth,
+            'auth_basis' => $this->authBasis,
+            'module' => $this->module,
+            'origin' => $this->origin,
+            'handler' => ['class' => $this->handlerClass, 'method' => $this->handlerMethod],
+            'file' => $this->file,
+            'line' => $this->line,
+            'resolved' => $this->resolved,
+            'unresolved_reason' => $this->unresolvedReason,
+            'flags' => $this->flags,
+            'extra' => $this->extra === [] ? new \stdClass() : $this->extra,
+        ];
+    }
+}

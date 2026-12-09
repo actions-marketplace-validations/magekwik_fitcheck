@@ -27,6 +27,7 @@ final class Application extends ConsoleApplication
             new Command\MatrixShowCommand(),
             new Command\DataUpdateCommand(),
             new Command\InitCommand(),
+            new Command\SecurityMapCommand(),
         ]);
     }
 

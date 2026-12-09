@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<routes>
+    <route url="/V1/safeshop/mine/orders" method="GET">
+        <service class="Safe\Shop\Model\Orders" method="getList"/>
+        <resources><resource ref="self"/></resources>
+        <data><parameter name="customerId" force="true">%customer_id%</parameter></data>
+    </route>
+</routes>

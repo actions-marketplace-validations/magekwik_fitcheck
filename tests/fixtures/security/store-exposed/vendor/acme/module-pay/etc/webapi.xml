@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<routes>
+    <route url="/V1/acme/upload" method="POST">
+        <service class="Acme\Pay\Model\Upload" method="save"/>
+        <resources><resource ref="anonymous"/></resources>
+    </route>
+</routes>

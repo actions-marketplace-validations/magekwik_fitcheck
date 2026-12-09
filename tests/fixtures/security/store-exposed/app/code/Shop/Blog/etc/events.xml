@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config>
+    <event name="checkout_submit_all_after">
+        <observer name="shop_blog_order" instance="Shop\Blog\Observer\OrderPlaced"/>
+    </event>
+    <event name="controller_action_predispatch_checkout_index_index">
+        <observer name="shop_blog_checkout" instance="Shop\Blog\Observer\OrderPlaced"/>
+    </event>
+    <event name="admin_system_config_changed_section_blog">
+        <observer name="shop_blog_config" instance="Shop\Blog\Observer\OrderPlaced"/>
+    </event>
+</config>

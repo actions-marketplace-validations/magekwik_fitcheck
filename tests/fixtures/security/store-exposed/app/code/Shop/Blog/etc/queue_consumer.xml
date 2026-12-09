@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<config>
+    <consumer name="shop.blog.comments" queue="shop.blog.comments" handler="Shop\Blog\Model\CommentConsumer::process"/>
+</config>
