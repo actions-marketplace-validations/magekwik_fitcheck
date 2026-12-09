@@ -17,7 +17,7 @@ inputs:
     required: false
     default: .
   command:
-    description: check (compare the PR with its base; scans outside a PR) or scan.
+    description: check (compare the PR with its base; scans outside a PR), scan, or security:map (FitCheck Security entry-point map, written to the job summary and to fitcheck-security/).
     required: false
     default: check
   comment:

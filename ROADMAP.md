@@ -74,6 +74,7 @@ Goal: prove a change, then fix it.
 - [ ] AI fix PRs for Blocked and Review findings, built on the MageKwik Magento toolkit
 - [ ] Forge app for Bitbucket and a GitHub App for one-click onboarding
 - [ ] Security scanner findings in the same dashboard
+- [x] FitCheck Security Phase 1, entry-point map (`security:map`), built 2026-12-09 ahead of this phase because it is static and free. Phases 2 to 4 of `docs/FitCheck Security Build Brief.md` wait on the decisions in that brief's review section
 
 **Gate 4:** fix PRs merged without edits in at least half of cases.
 

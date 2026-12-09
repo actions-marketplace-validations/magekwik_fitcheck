@@ -66,6 +66,12 @@ final class FitcheckCiScriptTest extends TestCase
         self::assertContains('--reporter=gitlab', $args);
     }
 
+    public function testSecurityMapWritesFilesAndSkipsVerdictFlags(): void
+    {
+        $args = $this->args(['FITCHECK_COMMAND' => 'security:map', 'FITCHECK_ARGS' => '--reporter=text']);
+        self::assertSame(['security:map', '--working-dir=' . $this->repo, '--output-dir=fitcheck-security', '--reporter=text'], $args);
+    }
+
     public function testOutsideAPullRequestItScans(): void
     {
         self::assertSame('scan', $this->args([])[0]);
