@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<config>
+    <preference for="Bench\OwnershipVuln\Api\AddressInterface" type="Bench\OwnershipVuln\Model\Address"/>
+</config>

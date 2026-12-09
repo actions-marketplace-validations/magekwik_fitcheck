@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchuploadsafe" frontName="benchuploadsafe"><module name="Bench_UploadSafe"/></route></router></config>

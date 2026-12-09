@@ -85,7 +85,7 @@ final class MapBuilder
         $entries = $context->entries;
         usort($entries, static fn(EntryPoint $a, EntryPoint $b): int => [$a->module, $a->type, $a->route, $a->httpMethod ?? ''] <=> [$b->module, $b->type, $b->route, $b->httpMethod ?? '']);
 
-        return new SurfaceMap($inventory, $entries, $notes, $context->classes->parseErrors());
+        return new SurfaceMap($inventory, $entries, $notes, $context->classes->parseErrors(), $context);
     }
 
     private static function read(string $file): ?string

@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchfilereadvuln" frontName="benchfilereadvuln"><module name="Bench_FileReadVuln"/></route></router></config>

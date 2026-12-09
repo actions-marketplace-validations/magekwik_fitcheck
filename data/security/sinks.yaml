@@ -1,0 +1,138 @@
+# FitCheck Security sink catalogue, version 1.
+#
+# A slice is kept only when its call path reaches one of these sinks. Matchers are data, so a
+# sink can be added here without a code change. Matcher keys:
+#   function: PHP function names               method: method names (any receiver unless receiver is set)
+#   new: class name pattern (regex)            include: true (include/require)   shell: true (backticks)
+#   dynamic_new: true (new $variable)          literal: regex on string literals
+#   receiver: regex on the receiver's class, when it can be inferred, or on the call it hangs off
+#   args: any | nonliteral (an argument that is not a plain literal) | concat (built by . or "$x" or sprintf)
+#   arg_calls: the matched call must contain one of these calls in its arguments
+#   unless_class_calls: skip when the class calls one of these methods anywhere
+#
+# Each class also carries the guidance the auditor reads and the fix text used in reports.
+version: 1
+sinks:
+  - id: sql_injection
+    name: SQL injection
+    flaw: Unauthenticated data read or write
+    look_for: Request data concatenated or interpolated into SQL, a where() string, or a Zend_Db_Expr, without a bound parameter or quoteInto().
+    fix: Pass input as a bound parameter (fetchAll($sql, [$value]) or where('col = ?', $value)), or cast numbers with (int).
+    matchers:
+      - method: [query, fetchAll, fetchOne, fetchRow, fetchCol, fetchPairs, fetchAssoc, exec, rawQuery, rawFetchRow, where, orWhere, having]
+        args: concat
+      - new: '(^|\\)(Zend_Db_Expr|Expression)$'
+        args: nonliteral
+  - id: object_injection
+    name: Object injection
+    flaw: Remote code execution through PHP object deserialisation
+    look_for: unserialize() on request, cookie or database data without ['allowed_classes' => false].
+    fix: Use JSON (Magento\Framework\Serialize\Serializer\Json), or unserialize($data, ['allowed_classes' => false]).
+    matchers:
+      - function: [unserialize]
+        args: nonliteral
+      - method: [unserialize]
+        receiver: 'Serializer\\Serialize$|Unserialize'
+        args: nonliteral
+  - id: file_write
+    name: File write and upload
+    flaw: Web shell upload or path traversal
+    look_for: An upload saved without an extension allowlist, or a file written to a path built from input.
+    fix: Call setAllowedExtensions() with an image or document allowlist, store outside pub/ where possible, and build file names yourself.
+    matchers:
+      - function: [move_uploaded_file, file_put_contents, copy, rename, symlink]
+        args: nonliteral
+      - method: [filePutContents, writeFile, copy, renameFile, touch]
+        receiver: 'Driver|Write|Directory|File'
+        args: nonliteral
+      - method: [save]
+        receiver: 'Uploader'
+        unless_class_calls: [setAllowedExtensions]
+  - id: file_read
+    name: File read and include
+    flaw: Local file disclosure
+    look_for: A path built from input reaching a file read or include, without basename() or an allowlist.
+    fix: Map input to a fixed list of files, or use basename() and check the resolved path stays inside the intended directory.
+    matchers:
+      - include: true
+        args: nonliteral
+      - function: [file_get_contents, fopen, readfile, file, fpassthru, parse_ini_file, highlight_file]
+        args: nonliteral
+      - method: [fileGetContents, readFile, fileOpen]
+        receiver: 'Driver|Read|Directory|File'
+        args: nonliteral
+  - id: ssrf
+    name: Server-side request
+    flaw: SSRF and internal service access
+    look_for: An outgoing HTTP request whose host or full URL comes from input.
+    fix: Build the URL from a fixed host in config and only pass input as encoded query values.
+    matchers:
+      - function: [curl_init, curl_setopt, fsockopen, get_headers]
+        args: nonliteral
+      - method: [get, post, request, send, setUri, setUrl, write, makeRequest]
+        receiver: 'Curl|Http|Client|Guzzle|Laminas'
+        args: nonliteral
+  - id: template_injection
+    name: Template injection
+    flaw: Remote code execution through template directives
+    look_for: Request-derived text passed to the CMS or email template filter.
+    fix: Never run filter() on visitor input. Escape it and render it as plain text.
+    matchers:
+      - method: [filter]
+        receiver: 'Template\\Filter|Filter\\Template|FilterProvider|getPageFilter|getBlockFilter|getTemplateFilter|\$templateFilter|\$filterProvider'
+        args: nonliteral
+  - id: dynamic_instantiation
+    name: Dynamic instantiation
+    flaw: Remote code execution through attacker-chosen classes or callables
+    look_for: A class name or callable taken from input.
+    fix: Map input to an allowlist of class names; never pass input to ObjectManager or call_user_func.
+    matchers:
+      - method: [create, get]
+        receiver: 'ObjectManager'
+        args: nonliteral
+      - dynamic_new: true
+      - function: [call_user_func, call_user_func_array]
+        args: nonliteral
+  - id: mass_assignment
+    name: Mass assignment
+    flaw: Privilege, price or ownership tampering
+    look_for: The whole request array passed to setData() or addData() on a model that is then saved.
+    fix: Copy only the fields the form is meant to change, by name.
+    matchers:
+      - method: [setData, addData, setPayload, setAdditionalInformation]
+        arg_calls: [getParams, getPostValue, getPost, getContent, getBodyParams]
+  - id: ownership
+    name: Missing ownership check
+    flaw: Reading or changing another customer's data
+    look_for: An order, quote, customer, address or invoice loaded by an ID from the request with no comparison to the session or token owner.
+    fix: Compare the loaded record's customer ID with the logged-in customer (or the masked quote ID) before using it.
+    matchers:
+      - method: [load, get, getById, getList]
+        receiver: '(Order|Quote|Cart|Customer|Address|Invoice|Creditmemo|Shipment)(Repository|Resource|Factory|Model)?(Interface)?$'
+        args: nonliteral
+  - id: command_execution
+    name: Command execution
+    flaw: Remote code execution
+    look_for: Input reaching a shell command without escapeshellarg().
+    fix: Avoid the shell. If a command is needed, pass a fixed binary and escapeshellarg() every argument.
+    matchers:
+      - function: [exec, shell_exec, system, passthru, proc_open, popen, pcntl_exec]
+        args: any
+      - shell: true
+  - id: xxe
+    name: XML parsing
+    flaw: XXE and file disclosure
+    look_for: XML from input parsed with LIBXML_NOENT or DTD loading on.
+    fix: Parse without LIBXML_NOENT and LIBXML_DTDLOAD, or use Magento\Framework\Xml\Security to reject entities first.
+    matchers:
+      - function: [simplexml_load_string, simplexml_load_file, xml_parse]
+        args: nonliteral
+      - method: [loadXML, loadHTML]
+        args: nonliteral
+  - id: secret_exposure
+    name: Secret exposure
+    flaw: Encryption key or credential theft
+    look_for: The encryption key, API tokens or env.php values written to a response or a log.
+    fix: Never send or log secrets. Return a yes or no for "is it configured" instead.
+    matchers:
+      - literal: '^(crypt/key|db/connection/default/password|env\.php)$'

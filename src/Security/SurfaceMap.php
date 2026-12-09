@@ -21,6 +21,7 @@ final class SurfaceMap
         public readonly array $entries,
         public readonly array $notes,
         public readonly array $parseErrors,
+        public readonly ?Finder\MapContext $context = null,
     ) {}
 
     /** Listed one by one: custom and private entries, plus core entries with custom code attached. */

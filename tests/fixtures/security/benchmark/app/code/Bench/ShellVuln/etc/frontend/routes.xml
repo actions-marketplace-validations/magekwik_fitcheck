@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchshellvuln" frontName="benchshellvuln"><module name="Bench_ShellVuln"/></route></router></config>

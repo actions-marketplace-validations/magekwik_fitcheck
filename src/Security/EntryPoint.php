@@ -70,6 +70,12 @@ final class EntryPoint
         public array $extra = [],
     ) {}
 
+    /** Stable ID, the same on base and head when nothing about the entry changed. */
+    public function id(): string
+    {
+        return 'ep-' . substr(sha1(implode('|', [$this->type, $this->route, $this->httpMethod ?? '', $this->module, $this->handlerClass ?? '', $this->handlerMethod ?? ''])), 0, 12);
+    }
+
     public function flag(string $flag): void
     {
         if (!in_array($flag, $this->flags, true)) {
@@ -107,6 +113,7 @@ final class EntryPoint
     public function toArray(): array
     {
         return [
+            'id' => $this->id(),
             'type' => $this->type,
             'route' => $this->route,
             'http_method' => $this->httpMethod,
