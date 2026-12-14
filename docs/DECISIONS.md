@@ -2,6 +2,14 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-14 (FitCheck Security: static rules, second round)
+
+- **Kishore's direction: close the remaining benchmark gaps without AI.** Four more rules in `data/security/flag-rules.json`, with flagged and guarded fixtures in `tests/fixtures/security/store-flags`: `tls_verify_off`, `forwards_request`, `path_from_url`, `no_owner_check`. All 12 in-scope advisories of the real-world benchmark are now caught by the map, and 11 of 16 bug-introducing pull requests fail `--fail-on-new` with no model call; no upgrade does.
+- **The rules follow calls, not files.** Each searches the source reached from the handler through `$this->method()` and `$this->property->method()` (depth per rule in the data file), plus the constructor of each class on the way, because DraftDownload sets its TLS options in its constructor.
+- **`no_owner_check` is limited to private records** (order, cart, customer, address, payment, invoice, shipment, credit memo, pairing, transaction, wishlist, subscription, billing agreement, vault) loaded by an ID that is a plain variable, a request read or a request object's getter. IDs from the session's own quote or order do not count, and an owner comparison, owner-check method, masked quote ID, or key, signature or token validation clears it. Public content loaded by ID (a blog post, a product) is not flagged.
+- **`tls_verify_off` flags literal values only.** A value from config (`$blSslVerify`) is the merchant's setting. Payone 3.18.1's remaining literal is kept as a finding: it is real, and justified in a code comment a person can read.
+- **These flags are risky flags for the gate**, like the first round.
+
 ## 2026-12-14 (FitCheck Security: static rules for the benchmark gaps)
 
 - **Kishore's direction: fill the gaps the real-world benchmark found as far as possible without AI.** Five rules in a new data file, `data/security/flag-rules.json`, applied in the map by `StaticFlagger`, plus two map changes. Each has a flagged and a guarded fixture (`tests/fixtures/security/store-flags`, `StaticFlagsTest`). Results in `docs/security-benchmark.md`.

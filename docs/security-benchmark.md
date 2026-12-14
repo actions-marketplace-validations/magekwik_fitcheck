@@ -83,7 +83,26 @@ The gaps above were then filled where a rule without a model could do it. Rules 
 
 **Noise on the fixed releases:** 9 admin actions that delete on a GET request (`admin_state_change_on_get`; the admin secret URL key, on by default, still guards them), and 9 storefront GET actions (`state_change_on_get`): 7 Payone payment-return pages that place or cancel the visitor's order, the TWINT cancel action, and a Page Builder sync webhook. The payment-return pages are the same class of bug as OpenMage GHSA-5xfj-mgf7-27gm (cross-site requests placing orders through PayPal Express), so they stay flagged. `unfiltered_read`, `auth_off_by_default` and `discloses_platform` raised nothing on any fixed release.
 
-**Still needs the AI step or is not covered:** Payone's TLS checks switched off and its unauthenticated forwarding endpoint, NextGenImages' path traversal, and three of the four TWINT bugs (ownership of pairings and orders).
+**Still needs the AI step or is not covered** (after this round; closed in the second round below): Payone's TLS checks switched off and its unauthenticated forwarding endpoint, NextGenImages' path traversal, and three of the four TWINT bugs (ownership of pairings and orders).
+
+### Second round of static rules: the bugs that still needed the AI (no AI)
+
+Four more rules in `data/security/flag-rules.json`, each with a flagged and a guarded fixture:
+
+| Rule | Vulnerable release | Fixed release |
+|---|---|---|
+| `tls_verify_off` | Payone: `transactionstatus/decouple`, `onepage/returned` and `payolution/draftdownload` (the three places the advisory lists) | `onepage/returned` still flagged: 3.18.1 keeps TLS checks off on purpose for a request to the shop itself, which it signs instead (commented in `Forwarding::forwardAsyncRequest()`) |
+| `forwards_request` | Payone `transactionstatus/decouple` (posts any anonymous status on to the forwarding URLs) | clear (signature check added) |
+| `path_from_url` | NextGenImages page output plugin (`UrlConvertor::getFilenameFromUrl()` replaces the store URL with the pub folder) | clear (`assertAllowedPath()` added) |
+| `no_owner_check` | TWINT `regular/payment`, `regular/status`, `express/status` and `payment/cancel` (all four parts of the advisory); Payone `onepage/returned` and `carts/mine/payone-editAddress` (the two bugs the AI found that the advisory leaves out) | all clear (session order comparison, `isOwnedBySession()`, signature check, customer ID comparison) |
+
+**In scope, without AI: 12 of 12 advisories caught** (first round: 9, before the static rules: 5), including every part of the TWINT and Payone advisories, and the two Payone bugs only the AI had found.
+
+**As a pull request gate, without AI:** 11 of the 16 bug-introducing pull requests fail `--fail-on-new` (TWINT and NextGenImages added). The other 5 are the bugs that need an admin login (Elasticsuite twice, Page Builder import, Tax Rates Manager, EAV Attribute Manager), out of scope by design. None of the 16 upgrades to the fixed release fails it.
+
+**Noise added on the fixed releases:** one flag, Payone's deliberate TLS exception above. Tuning that removed noise during this round: lookups count only when the ID is a plain variable, a request read or a request object's getter, not the session's own quote or order (this cleared Doofinder `addtocart` and TWINT `express/checkout`), and a key, signature or token validation call counts as an owner check (this cleared Payone's PAYONE status webhook).
+
+What the AI step still adds on this benchmark: nothing that the map does not now flag. The AI's value is in judging a flagged path (the static rules say "check this", the AI says whether it is exploitable and how) and in bugs these patterns do not describe.
 
 ## 2026-12-09 by module
 

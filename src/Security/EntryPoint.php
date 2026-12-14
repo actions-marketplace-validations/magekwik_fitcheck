@@ -51,6 +51,10 @@ final class EntryPoint
         'auth_off_by_default' => 'its access check runs only when a setting is on, and the setting is off by default',
         'unfiltered_read' => 'returns stored records to anyone with no visible status, active or store filter',
         'discloses_platform' => 'tells anyone the Magento or module version',
+        'tls_verify_off' => 'switches off TLS certificate checks on an outgoing request, so a network attacker can read or change it',
+        'forwards_request' => 'sends an anonymous request body on to another server with no signature check (an open relay)',
+        'path_from_url' => 'turns a URL into a file path with no check that it stays inside its folder (path traversal)',
+        'no_owner_check' => 'loads an order, cart, customer, address or payment record by an ID from the request with no visible check that it belongs to the caller',
     ];
 
     /**

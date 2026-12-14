@@ -77,6 +77,10 @@ Flags on an entry:
 | `auth_off_by_default` | Anonymous handler whose access check (token, 401, "not allowed") sits inside an `if` on a setting, and that setting is missing or `0` in the module's `etc/config.xml` defaults. `extra.setting` names it |
 | `unfiltered_read` | Anonymous REST GET on a repository, or GraphQL query that reads records, with no status, active, published, visibility or store filter in the methods it reaches (three calls deep) and no plugin on the service. A check-this flag: some public reads are meant to return everything |
 | `discloses_platform` | Anonymous REST or GraphQL handler that reads the Magento version or edition, or module versions |
+| `tls_verify_off` | A path from the entry point (four calls deep, constructors included) sets `CURLOPT_SSL_VERIFYPEER` or `CURLOPT_SSL_VERIFYHOST` to a literal false or 0, or `verify => false`. A value from config is not flagged |
+| `forwards_request` | Anonymous controller or REST route that reads the whole request body (`getPostValue()`, `getParams()`, `getContent()` with no argument) and, within four calls, sends data to another server, with no signature or secret check on the way |
+| `path_from_url` | Anonymous entry point, page output plugins included, that builds a file path by prefixing or replacing a URL with a folder (six calls deep), with no `realpath()`, `basename()`, `..` check or `assert…Path()` on the way |
+| `no_owner_check` | Anonymous or customer entry point that loads an order, cart, customer, address, payment, pairing or similar record by an ID from the request or a request object (two calls deep), with no owner comparison (`getCustomerId()` against the caller), owner check method, masked ID, or key or signature check. IDs taken from the session's own quote or order do not count |
 | `customer_bound` | REST route that forces the customer ID from the token |
 | `extended` | Core entry point with custom or private plugins attached |
 | `preference_override` | Core handler replaced by a custom or private preference |
@@ -134,7 +138,7 @@ Running every slice through a model on every pull request is slow and costly. A 
 **What fails the check** (exit 1, only with `--fail-on-new`):
 
 - a new URL (controller, router, REST route, GraphQL operation or stray script) in a custom or private module that anyone can call without logging in. A new plugin or observer adds no URL, so it fails the check only with a risky flag or a finding;
-- a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`, a GET action that changes data without a form key, an access check off by default, an anonymous read with no visibility filter, a version disclosure);
+- a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`, a GET action that changes data without a form key, an access check off by default, an anonymous read with no visibility filter, a version disclosure, TLS checks switched off, an open relay, a file path from a URL, a private record loaded with no owner check);
 - an existing entry point that got weaker: a lower auth level (admin or customer to anyone) or a new risky flag;
 - a new candidate finding.
 
@@ -166,4 +170,4 @@ Output: `comparison.json` in `--output-dir`, and the comparison at the top of `r
 - `data/security/audit-response.schema.json`: the shape every auditor answer must have.
 - `data/security/baseline.schema.json`: the shape of `.fitcheck/security-baseline.json`; a baseline that does not match is refused with the reason.
 - `data/security/guest-events.json`: hand-kept list; each event name was found in Magento 2.4.9 source before it was added.
-- `data/security/flag-rules.json`: the patterns behind `state_change_on_get`, `auth_off_by_default`, `unfiltered_read`, `discloses_platform` and the page output plugins. Hand-kept; the page output methods were checked in magento/framework 103.0.9.
+- `data/security/flag-rules.json`: the patterns behind `state_change_on_get`, `auth_off_by_default`, `unfiltered_read`, `discloses_platform`, `tls_verify_off`, `forwards_request`, `path_from_url`, `no_owner_check` and the page output plugins. Hand-kept; the page output methods were checked in magento/framework 103.0.9.

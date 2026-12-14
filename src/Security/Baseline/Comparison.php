@@ -21,7 +21,7 @@ use Magekwik\FitCheck\Security\SurfaceMap;
 final class Comparison
 {
     /** Flags that make an entry point riskier. Gaining one counts as a weakening. */
-    public const RISKY_FLAGS = ['csrf_exempt', 'no_signature_check', 'missing_admin_resource', 'not_backend_action', 'isallowed_true', 'upload_dir_php', 'state_change_on_get', 'admin_state_change_on_get', 'auth_off_by_default', 'unfiltered_read', 'discloses_platform'];
+    public const RISKY_FLAGS = ['csrf_exempt', 'no_signature_check', 'missing_admin_resource', 'not_backend_action', 'isallowed_true', 'upload_dir_php', 'state_change_on_get', 'admin_state_change_on_get', 'auth_off_by_default', 'unfiltered_read', 'discloses_platform', 'tls_verify_off', 'forwards_request', 'path_from_url', 'no_owner_check'];
 
     /** Entry types that are a URL of their own. A new one open to anyone fails the check. */
     public const DOORS = [EntryPoint::CONTROLLER, EntryPoint::ROUTER, EntryPoint::REST, EntryPoint::GRAPHQL, EntryPoint::STRAY_SCRIPT];

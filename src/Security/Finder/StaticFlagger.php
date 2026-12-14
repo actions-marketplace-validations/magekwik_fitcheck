@@ -21,6 +21,10 @@ use PhpParser\NodeFinder;
  *   auth_off_by_default  an access check that runs only when a setting is on, and the setting is off by default
  *   unfiltered_read      an anonymous read with no visible status, active, published or store filter
  *   discloses_platform   an anonymous REST or GraphQL handler that reads the Magento or module version
+ *   tls_verify_off       a path from the entry point switches off TLS certificate checks
+ *   forwards_request     an anonymous request body is sent on to another server with no signature check
+ *   path_from_url        an anonymous path turns a URL into a file path with no check it stays in its folder
+ *   no_owner_check       a private record (order, cart, address...) is loaded by a request ID with no owner check
  *
  * Heuristics: each adds a flag for a person to check, none removes an entry. Runs after the
  * route finders.
@@ -40,12 +44,21 @@ final class StaticFlagger implements FinderInterface
             if (in_array($entry->type, [EntryPoint::CONTROLLER, EntryPoint::ADMIN_CONTROLLER], true)) {
                 $this->stateChangeOnGet($context, $entry, $info);
             }
-            if ($entry->auth !== AuthLevel::ANONYMOUS || !in_array($entry->type, [EntryPoint::CONTROLLER, EntryPoint::ROUTER, EntryPoint::REST, EntryPoint::GRAPHQL], true)) {
+            $this->tlsVerifyOff($context, $entry, $info);
+            $requestTypes = [EntryPoint::CONTROLLER, EntryPoint::ROUTER, EntryPoint::REST, EntryPoint::GRAPHQL];
+            if (in_array($entry->auth, [AuthLevel::ANONYMOUS, AuthLevel::CUSTOMER], true) && in_array($entry->type, $requestTypes, true)) {
+                $this->noOwnerCheck($context, $entry, $info);
+            }
+            if ($entry->auth === AuthLevel::ANONYMOUS && in_array($entry->type, [...$requestTypes, EntryPoint::PLUGIN], true)) {
+                $this->pathFromUrl($context, $entry, $info);
+            }
+            if ($entry->auth !== AuthLevel::ANONYMOUS || !in_array($entry->type, $requestTypes, true)) {
                 continue;
             }
             $this->authOffByDefault($context, $entry, $info);
             $this->unfilteredRead($context, $entry, $info);
             $this->disclosesPlatform($context, $entry, $info);
+            $this->forwardsRequest($context, $entry, $info);
         }
 
         return [];
@@ -171,6 +184,89 @@ final class StaticFlagger implements FinderInterface
         }
     }
 
+    private function tlsVerifyOff(MapContext $context, EntryPoint $entry, ClassInfo $info): void
+    {
+        $rule = $context->rule('tls_verify_off');
+        $source = $this->reached($context, $entry, $info, $rule);
+        foreach (Json::stringList($rule['patterns'] ?? null) as $pattern) {
+            if (self::matches($pattern, $source)) {
+                $entry->flag('tls_verify_off');
+
+                return;
+            }
+        }
+    }
+
+    private function forwardsRequest(MapContext $context, EntryPoint $entry, ClassInfo $info): void
+    {
+        if (!in_array($entry->type, [EntryPoint::CONTROLLER, EntryPoint::REST], true)) {
+            return;
+        }
+        $rule = $context->rule('forwards_request');
+        $handler = $this->reachedSource($context, $info, (string) $entry->handlerMethod, 0);
+        if (!self::matches((string) Json::string($rule['whole_request'] ?? null), $handler)) {
+            return;
+        }
+        $source = $this->reached($context, $entry, $info, $rule);
+        if (self::matches((string) Json::string($rule['outgoing'] ?? null), $source)
+            && !self::matches((string) Json::string($rule['signature_evidence'] ?? null), $source)) {
+            $entry->flag('forwards_request');
+        }
+    }
+
+    private function pathFromUrl(MapContext $context, EntryPoint $entry, ClassInfo $info): void
+    {
+        $rule = $context->rule('path_from_url');
+        $source = $this->reached($context, $entry, $info, $rule);
+        if (self::matches((string) Json::string($rule['guard_evidence'] ?? null), $source)) {
+            return;
+        }
+        foreach (Json::stringList($rule['patterns'] ?? null) as $pattern) {
+            if (self::matches($pattern, $source)) {
+                $entry->flag('path_from_url');
+
+                return;
+            }
+        }
+    }
+
+    private function noOwnerCheck(MapContext $context, EntryPoint $entry, ClassInfo $info): void
+    {
+        $rule = $context->rule('no_owner_check');
+        if ($entry->type === EntryPoint::CONTROLLER || $entry->type === EntryPoint::ROUTER) {
+            $handler = $this->reachedSource($context, $info, (string) $entry->handlerMethod, 1);
+            if (!self::matches((string) Json::string($rule['request_read'] ?? null), $handler)) {
+                return;
+            }
+        }
+        $source = $this->reached($context, $entry, $info, $rule);
+        $lookup = false;
+        foreach (Json::stringList($rule['lookups'] ?? null) as $pattern) {
+            $lookup = $lookup || self::matches($pattern, $source);
+        }
+        if (!$lookup) {
+            return;
+        }
+        foreach (Json::stringList($rule['owner_evidence'] ?? null) as $pattern) {
+            if (self::matches($pattern, $source)) {
+                return;
+            }
+        }
+        $entry->flag('no_owner_check');
+    }
+
+    /**
+     * Source reached from the entry point's handler, to the rule's depth.
+     *
+     * @param array<string, mixed> $rule
+     */
+    private function reached(MapContext $context, EntryPoint $entry, ClassInfo $info, array $rule): string
+    {
+        $depth = $rule['depth'] ?? 3;
+
+        return $this->reachedSource($context, $info, (string) $entry->handlerMethod, is_int($depth) ? $depth : 3);
+    }
+
     /**
      * The class and its parents in the project files, stopping at Magento's own classes.
      *
@@ -203,7 +299,15 @@ final class StaticFlagger implements FinderInterface
             return '';
         }
         $seen[$key] = true;
-        $out = self::lines((string) $context->files->read($owner->file), $node);
+        $file = (string) $context->files->read($owner->file);
+        $out = self::lines($file, $node);
+        // The constructor runs whenever the class is used, so what it sets up is on the path too.
+        $constructor = $owner->method('__construct');
+        $constructorKey = strtolower($owner->name . '::__construct');
+        if ($constructor !== null && !isset($seen[$constructorKey])) {
+            $seen[$constructorKey] = true;
+            $out .= "\n" . self::lines($file, $constructor);
+        }
         if ($depth <= 0) {
             return $out;
         }

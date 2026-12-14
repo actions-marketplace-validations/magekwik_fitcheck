@@ -137,5 +137,46 @@
                 ]
             }
         ]
+    },
+    "tls_verify_off": {
+        "about": "A path from the entry point (four calls deep) that switches off TLS certificate or host name checks with a literal value. Config-driven values are not flagged.",
+        "depth": 4,
+        "patterns": [
+            "CURLOPT_SSL_VERIFYPEER\\s*,\\s*(false|0)\\b",
+            "CURLOPT_SSL_VERIFYHOST\\s*,\\s*(false|0)\\b",
+            "['\"]verify['\"]\\s*=>\\s*false\\b",
+            "['\"]verify_peer(_name)?['\"]\\s*=>\\s*false\\b"
+        ]
+    },
+    "forwards_request": {
+        "about": "An anonymous controller or REST route that reads the whole request body and, within four calls, sends data to another server, with no signature or secret check on the way: an open relay.",
+        "depth": 4,
+        "whole_request": "->(getPostValue|getParams|getPost|getContent|getBodyParams)\\(\\s*\\)",
+        "outgoing": "->(post|put|write|request|send|sendRequest)\\s*\\(|curl_exec\\s*\\(",
+        "signature_evidence": "hash_hmac|hash_equals|openssl_verify|signature|verifysig|verify(Request|Webhook|Payload)|secret"
+    },
+    "path_from_url": {
+        "about": "An anonymous entry point (six calls deep) that turns a URL or request value into a file path by replacing or prefixing it with a folder, with no check that the result stays inside that folder (path traversal).",
+        "depth": 6,
+        "patterns": [
+            "str_replace\\(\\s*\\$\\w+\\s*,\\s*\\$this->get\\w*(Folder|Dir|Directory|Path)\\w*\\([^)]*\\)\\s*\\.\\s*['\"]/['\"]\\s*,\\s*\\$\\w*(url|path|file|src)\\w*",
+            "\\$this->get\\w*(Folder|Dir|Directory|Path)\\w*\\([^)]*\\)\\s*\\.\\s*['\"]/['\"]\\s*\\.\\s*\\$\\w*(url|path|file|src)\\w*"
+        ],
+        "guard_evidence": "realpath|assert\\w*(Path|Allowed)\\w*|is(Allowed|Safe|Inside)\\w*Path|normali[sz]e\\w*Path|getRealPath|['\"]\\.\\.['\"]|basename\\("
+    },
+    "no_owner_check": {
+        "about": "An anonymous or customer entry point that loads an order, cart, customer, address, payment or similar record by an ID held in a plain variable, read from the request, or taken from a request object (not from the session's own quote, order or pairing), with no visible check (two calls deep) that it belongs to the caller or that the request is signed.",
+        "depth": 2,
+        "lookups": [
+            "->\\w*(order|quote|cart|customer|address|payment|invoice|shipment|creditmemo|pairing|transaction|wishlist|subscription|agreement|vault)\\w*->(get|getById|load|loadByIncrementId|getBy\\w+)\\s*\\(\\s*(\\(int\\)\\s*)?(\\$\\w+\\s*[,)]|\\$this->(getRequest|request)\\b|\\$(?!(quote|cart|order|session|pairing|customer|payment|item|entity|model)\\b)\\w+->get\\w*Id\\(\\))",
+            "->(loadByIncrementId|getBy(Order|Quote|Cart|Customer|Pairing|Increment|Transaction|Payment)\\w*)\\s*\\(\\s*(\\(int\\)\\s*)?(\\$\\w+\\s*[,)]|\\$this->(getRequest|request)\\b|\\$(?!(quote|cart|order|session|pairing|customer|payment|item|entity|model)\\b)\\w+->get\\w*Id\\(\\))"
+        ],
+        "request_read": "->(getParam|getParams|getPostValue|getPost|getContent|getBodyParams)\\s*\\(",
+        "owner_evidence": [
+            "->(isOwned\\w*|belongsTo\\w*|assertOwner\\w*|checkOwner\\w*|canAccess\\w*|isSignatureValid|getProtectCode|getMaskedId|maskedQuoteIdToQuoteId|is\\w*(Key|Signature|Hash|Token)Valid\\w*|validate(Key|Signature|Hash|Token)\\w*)\\s*\\(",
+            "QuoteIdMask|hash_equals",
+            "getCustomerId\\(\\)\\s*(!==|!=|===|==)",
+            "(!==|!=|===|==)\\s*(\\(int\\)\\s*)?\\$[\\w>-]+->(getCustomerId|getUserId|getId)\\(\\)"
+        ]
     }
 }

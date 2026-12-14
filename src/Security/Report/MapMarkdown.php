@@ -153,6 +153,10 @@ final class MapMarkdown
             'admin_state_change_on_get' => ['admin action that changes data on a GET request with no form key check (only the admin secret URL key stops CSRF)', 'admin actions that change data on a GET request with no form key check (only the admin secret URL key stops CSRF)'],
             'unfiltered_read' => ['anonymous read with no visible status, active or store filter', 'anonymous reads with no visible status, active or store filter'],
             'discloses_platform' => ['anonymous API that returns the Magento or module version', 'anonymous APIs that return the Magento or module version'],
+            'no_owner_check' => ['entry point that loads a private record by a request ID with no visible owner check', 'entry points that load a private record by a request ID with no visible owner check'],
+            'forwards_request' => ['anonymous entry point that forwards the request body to another server with no signature check', 'anonymous entry points that forward the request body to another server with no signature check'],
+            'path_from_url' => ['anonymous path that turns a URL into a file path with no folder check (path traversal)', 'anonymous paths that turn a URL into a file path with no folder check (path traversal)'],
+            'tls_verify_off' => ['entry point whose outgoing requests skip TLS certificate checks', 'entry points whose outgoing requests skip TLS certificate checks'],
             'extended' => ['core entry point with custom or private plugins attached', 'core entry points with custom or private plugins attached'],
             'preference_override' => ['core handler replaced by a custom or private preference', 'core handlers replaced by a custom or private preference'],
         ];

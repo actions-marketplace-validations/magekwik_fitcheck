@@ -83,4 +83,35 @@ final class StaticFlagsTest extends TestCase
         self::assertStringContainsString('Flag\Good\Model\Resolver\Guard::assertAllowed()', $good->authBasis);
         self::assertSame(AuthLevel::ANONYMOUS, self::entry(EntryPoint::GRAPHQL, 'mutation flagBadDeleteItem')->auth, 'A helper that only returns false is not a guard.');
     }
+
+    public function testTlsChecksSwitchedOffOnThePath(): void
+    {
+        self::assertSame(['tls_verify_off'], self::entry(EntryPoint::CONTROLLER, '/flagbad/remote/fetch')->flags, 'Set in the constructor, which counts as on the path.');
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/remote/fetch')->flags);
+    }
+
+    public function testRequestBodyForwardedWithoutASignature(): void
+    {
+        self::assertSame(['forwards_request'], self::entry(EntryPoint::CONTROLLER, '/flagbad/status/relay')->flags);
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/status/relay')->flags, 'An HMAC check on the way clears it.');
+    }
+
+    public function testFilePathFromAUrlWithoutAFolderCheck(): void
+    {
+        $route = 'page output: Magento\Framework\View\Element\Template::toHtml()';
+        $flagged = [];
+        self::$map ??= (new MapBuilder())->build(self::STORE);
+        foreach (self::$map->entries as $entry) {
+            if ($entry->type === EntryPoint::PLUGIN && $entry->route === $route) {
+                $flagged[$entry->module] = $entry->flags;
+            }
+        }
+        self::assertSame(['Flag_Bad' => ['path_from_url'], 'Flag_Good' => []], $flagged, 'A realpath() check clears it.');
+    }
+
+    public function testPrivateRecordLoadedByRequestIdWithoutAnOwnerCheck(): void
+    {
+        self::assertSame(['no_owner_check'], self::entry(EntryPoint::CONTROLLER, '/flagbad/order/view')->flags);
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/order/view')->flags, 'Comparing the customer ID clears it.');
+    }
 }
