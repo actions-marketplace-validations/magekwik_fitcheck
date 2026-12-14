@@ -148,6 +148,11 @@ final class MapMarkdown
             'not_backend_action' => ['admin URL whose class is not a backend action, so the admin login check may not run', 'admin URLs whose class is not a backend action, so the admin login check may not run'],
             'missing_admin_resource' => ['admin controller with no ADMIN_RESOURCE (any admin user can call it)', 'admin controllers with no ADMIN_RESOURCE (any admin user can call them)'],
             'isallowed_true' => ['admin controller whose _isAllowed() returns true', 'admin controllers whose _isAllowed() returns true'],
+            'auth_off_by_default' => ['entry point whose access check is off by default', 'entry points whose access check is off by default'],
+            'state_change_on_get' => ['action that changes data on a GET request with no form key check (CSRF)', 'actions that change data on a GET request with no form key check (CSRF)'],
+            'admin_state_change_on_get' => ['admin action that changes data on a GET request with no form key check (only the admin secret URL key stops CSRF)', 'admin actions that change data on a GET request with no form key check (only the admin secret URL key stops CSRF)'],
+            'unfiltered_read' => ['anonymous read with no visible status, active or store filter', 'anonymous reads with no visible status, active or store filter'],
+            'discloses_platform' => ['anonymous API that returns the Magento or module version', 'anonymous APIs that return the Magento or module version'],
             'extended' => ['core entry point with custom or private plugins attached', 'core entry points with custom or private plugins attached'],
             'preference_override' => ['core handler replaced by a custom or private preference', 'core handlers replaced by a custom or private preference'],
         ];

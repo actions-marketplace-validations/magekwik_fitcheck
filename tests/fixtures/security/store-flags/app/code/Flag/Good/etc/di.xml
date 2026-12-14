@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<config>
+    <preference for="Flag\Good\Api\ItemRepositoryInterface" type="Flag\Good\Model\ItemRepository"/>
+    <preference for="Flag\Good\Api\InfoInterface" type="Flag\Good\Model\Info"/>
+</config>

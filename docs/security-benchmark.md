@@ -57,12 +57,33 @@ Model command: Claude Code CLI 2.1.333, print mode, no tools, default model (sub
 
 - The free map does most of the work on real code: missing ACL resources, actions that skip the admin login, and unsigned webhooks, all without a model.
 - The AI step earns its place on ownership bugs (an object loaded by an ID from the request with no owner check): it found the TWINT bug and two Payone bugs that the advisory left out, with no false positives.
-- Gaps, in order of how many real bugs they cost:
+- Gaps, in order of how many real bugs they cost (filled with static rules where possible; see the next section):
   1. Bugs with no sink: a query with no publication filter, a route that returns inactive records, a config default that leaves an endpoint open. The slicer only sends paths that reach a risky call to the AI. 4 advisories.
   2. State-changing GET actions without a form key (CSRF) are not flagged, on the storefront or in the admin. 3 advisories.
   3. Plugins on page output are not entry points. 1 advisory.
   4. Custom authorization helpers are not recognised: the map lists 12 Mage-OS Blog GraphQL mutations as anonymous although each calls `AdminAuthorization::assertAuthorized()`. The AI saw the check and reported nothing, but the map overstates the anonymous count.
 - Fixed during this run: an admin controller whose class extends nothing is now flagged as not a backend action (the admin login check never runs), which is decidable without `vendor/`. Before, it was only flagged when Magento's classes were installed.
+
+### Static rules added after the run (no AI)
+
+The gaps above were then filled where a rule without a model could do it. Rules and their patterns are in `data/security/flag-rules.json`; each has a flagged and a guarded fixture (`tests/fixtures/security/store-flags`). Measured again on the same 32 stores, offline:
+
+| Gap | Rule | Vulnerable release | Fixed release |
+|---|---|---|---|
+| No sink: endpoint open by default | `auth_off_by_default` | Prometheus `/metrics` flagged (setting `metric_configuration/security/enable_token` has no default) | clear (default 1) |
+| No sink: record returned whatever its status | `unfiltered_read` | Smile Retailer `GET /V1/retailer/get/:retailerId` and Mage-OS Blog `query blogPosts` flagged | clear (a plugin on the repository; a read policy with a status filter) |
+| No sink: version disclosure | `discloses_platform` | Doofinder `GET /V1/doofinder/config` flagged | clear (route no longer anonymous) |
+| CSRF on GET | `state_change_on_get`, `admin_state_change_on_get` | Payone `payments/delete` and `payments/setdefault`, TWINT `payment/cancel`, DeleteAnyOrder2 `order/delete` and `order/massdelete` flagged | Payone and DeleteAnyOrder2 clear; TWINT `payment/cancel` still flagged (still a GET that cancels) |
+| Page output plugins | page output entry points | NextGenImages' plugins on `LayoutInterface::getOutput()` and `Template::toHtml()` are anonymous entry points, so the slicer and the AI step now see them | same plugins, as expected |
+| Custom auth helpers | GraphQL guard detection | Mage-OS Blog: the 12 mutations calling `AdminAuthorization::assertAuthorized()` are now admin, not anonymous | same |
+
+**In scope, without AI** (12 advisories): 9 caught by the map (before: 5), 2 partly (TWINT: `payment/cancel` by the map and `Regular/Payment.php` by the AI; Payone: the CSRF part), 1 now an entry point the AI step can audit (NextGenImages, path traversal not flagged statically). The out-of-scope DeleteAnyOrder2 CSRF is now flagged too.
+
+**As a pull request gate, without AI:** with the fixed release as the baseline and the vulnerable release as the pull request, `--fail-on-new` now fails 9 of the 16: Doofinder, Mage-OS Blog, Payone, EmailTester2, Inventory Log, Custom Entity, Retailer, Prometheus and DeleteAnyOrder2. The other 7 are TWINT, NextGenImages (its path traversal needs the AI step) and the 5 extensions whose bugs need an admin login (Elasticsuite twice, Page Builder import, Tax Rates Manager, EAV Attribute Manager). TWINT does not fail, because `payment/cancel` is flagged in both releases. The other way round, each upgrade from vulnerable to fixed passes: no false alarm on any of the 16 upgrades.
+
+**Noise on the fixed releases:** 9 admin actions that delete on a GET request (`admin_state_change_on_get`; the admin secret URL key, on by default, still guards them), and 9 storefront GET actions (`state_change_on_get`): 7 Payone payment-return pages that place or cancel the visitor's order, the TWINT cancel action, and a Page Builder sync webhook. The payment-return pages are the same class of bug as OpenMage GHSA-5xfj-mgf7-27gm (cross-site requests placing orders through PayPal Express), so they stay flagged. `unfiltered_read`, `auth_off_by_default` and `discloses_platform` raised nothing on any fixed release.
+
+**Still needs the AI step or is not covered:** Payone's TLS checks switched off and its unauthenticated forwarding endpoint, NextGenImages' path traversal, and three of the four TWINT bugs (ownership of pairings and orders).
 
 ## 2026-12-09 by module
 

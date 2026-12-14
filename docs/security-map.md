@@ -52,9 +52,10 @@ Custom and private entry points are listed one by one. Core and public ones are 
 | REST route | `etc/webapi.xml` | The lowest any listed resource allows: `anonymous`, then `self` (customer), else admin. Handler resolved through `di.xml` preferences |
 | Frontend controller | `etc/frontend/routes.xml` and `Controller/**` | Anonymous unless the class or a parent stops logged-out visitors: implements `Magento\Customer\Controller\AccountInterface`, calls `authenticate()`, or has `if (!...isLoggedIn())` that returns, throws or redirects. Calling `isLoggedIn()` to pick a branch does not count |
 | Custom router | `Magento\Framework\App\RouterList` items in `di.xml` | Anonymous: `match()` runs on every unclaimed storefront URL |
-| GraphQL operation | `type Query` and `type Mutation` in `etc/schema.graphqls`, with `@resolver` | Customer when the resolver or a parent calls `getUserId()`, `getIsCustomer()` or `getUserType()`, or throws `GraphQlAuthorizationException`; otherwise anonymous; unknown when the resolver source is not available |
+| GraphQL operation | `type Query` and `type Mutation` in `etc/schema.graphqls`, with `@resolver` | Customer when the resolver or a parent calls `getUserId()`, `getIsCustomer()` or `getUserType()`, or throws `GraphQlAuthorizationException`. When the resolver calls a public method of a constructor dependency that throws an `*AuthorizationException` (a custom guard such as `assertAuthorized()`), the level is admin if that class calls `isAllowed()` or `getIsAdmin()` or names an admin user type, else customer. Otherwise anonymous; unknown when the resolver source is not available |
 | Admin controller | `etc/adminhtml/routes.xml` and `Controller/Adminhtml/**` | Admin when the class extends `Magento\Backend\App\AbstractAction`. Unknown when it is known not to, because Magento's admin login check is a plugin on that class |
 | Plugin | `<plugin>` in `di.xml` (global, frontend, webapi_rest, graphql) on a handler an anonymous or customer request reaches | The level of that route. Core routes come from the map itself, or from `data/security/core-surface.json` when `vendor/` is not installed |
+| Page output plugin | `<plugin>` in `di.xml` (global, frontend) on a core method that builds or sends the storefront page, listed in `data/security/flag-rules.json` (`output_hooks`), such as `LayoutInterface::getOutput()` or `AbstractBlock::toHtml()` | Anonymous: it runs for every visitor, on HTML that can hold visitor-supplied text |
 | Observer | `events.xml` (global, frontend, webapi_rest, graphql) on an event in `data/security/guest-events.json` | Anonymous |
 | Script under pub/ | Any `.php` under `pub/` that Magento does not ship | Anonymous |
 | Cron job, queue consumer | `etc/crontab.xml`, `etc/queue_consumer.xml` | Second order: listed, not in the headline count. Which tables they read is traced in stage 3 |
@@ -71,6 +72,11 @@ Flags on an entry:
 | `isallowed_true` | `_isAllowed()` returns `true` |
 | `not_backend_action` | Under an admin URL but not a backend action, so the admin login check may not run. Found without `vendor/` when the class and its parents extend nothing |
 | `upload_dir_php` | PHP file in `pub/media` or `pub/static` |
+| `state_change_on_get` | Storefront controller that accepts GET (or any method) and calls a method that changes data (`delete…`, `save…`, `cancel…`, `place…` and others in `flag-rules.json`) with no form key check in the class. Magento checks the form key only on POST, so a link can make a logged-in visitor do it (CSRF) |
+| `admin_state_change_on_get` | The same on an admin controller. The admin secret URL key, on by default, is then the only CSRF guard |
+| `auth_off_by_default` | Anonymous handler whose access check (token, 401, "not allowed") sits inside an `if` on a setting, and that setting is missing or `0` in the module's `etc/config.xml` defaults. `extra.setting` names it |
+| `unfiltered_read` | Anonymous REST GET on a repository, or GraphQL query that reads records, with no status, active, published, visibility or store filter in the methods it reaches (three calls deep) and no plugin on the service. A check-this flag: some public reads are meant to return everything |
+| `discloses_platform` | Anonymous REST or GraphQL handler that reads the Magento version or edition, or module versions |
 | `customer_bound` | REST route that forces the customer ID from the token |
 | `extended` | Core entry point with custom or private plugins attached |
 | `preference_override` | Core handler replaced by a custom or private preference |
@@ -128,7 +134,7 @@ Running every slice through a model on every pull request is slow and costly. A 
 **What fails the check** (exit 1, only with `--fail-on-new`):
 
 - a new URL (controller, router, REST route, GraphQL operation or stray script) in a custom or private module that anyone can call without logging in. A new plugin or observer adds no URL, so it fails the check only with a risky flag or a finding;
-- a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`);
+- a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`, a GET action that changes data without a form key, an access check off by default, an anonymous read with no visibility filter, a version disclosure);
 - an existing entry point that got weaker: a lower auth level (admin or customer to anyone) or a new risky flag;
 - a new candidate finding.
 
@@ -160,3 +166,4 @@ Output: `comparison.json` in `--output-dir`, and the comparison at the top of `r
 - `data/security/audit-response.schema.json`: the shape every auditor answer must have.
 - `data/security/baseline.schema.json`: the shape of `.fitcheck/security-baseline.json`; a baseline that does not match is refused with the reason.
 - `data/security/guest-events.json`: hand-kept list; each event name was found in Magento 2.4.9 source before it was added.
+- `data/security/flag-rules.json`: the patterns behind `state_change_on_get`, `auth_off_by_default`, `unfiltered_read`, `discloses_platform` and the page output plugins. Hand-kept; the page output methods were checked in magento/framework 103.0.9.

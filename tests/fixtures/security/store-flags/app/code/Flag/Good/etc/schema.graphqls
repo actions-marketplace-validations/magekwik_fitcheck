@@ -1,0 +1,7 @@
+type Query {
+    flagGoodItems: [String] @resolver(class: "Flag\Good\\Model\\Resolver\\Items")
+}
+
+type Mutation {
+    flagGoodDeleteItem(id: Int!): Boolean @resolver(class: "Flag\Good\\Model\\Resolver\\DeleteItem")
+}

@@ -7,6 +7,7 @@ namespace Magekwik\FitCheck\Security\Finder;
 use Magekwik\FitCheck\Security\AuthLevel;
 use Magekwik\FitCheck\Security\EntryPoint;
 use Magekwik\FitCheck\Security\Origin;
+use Magekwik\FitCheck\Support\Json;
 
 /**
  * Plugins from custom and private modules on a class that an anonymous or customer request
@@ -20,6 +21,7 @@ final class PluginFinder implements FinderInterface
     public function find(MapContext $context): array
     {
         $targets = $this->targets($context);
+        $outputHooks = $this->outputHooks($context);
         $out = [];
         foreach ($context->di->plugins() as $plugin) {
             if (!Origin::isAudited($plugin['module']->origin) || !in_array($plugin['area'], self::AREAS, true)) {
@@ -33,6 +35,11 @@ final class PluginFinder implements FinderInterface
                 }
                 foreach ($context->coreSurface->lookup($name) as $core) {
                     $reached[$core['route']] ??= ['route' => $core['route'], 'auth' => $core['auth'], 'method' => $core['method'], 'entry' => null];
+                }
+                if ($plugin['area'] !== 'webapi_rest' && $plugin['area'] !== 'graphql') {
+                    foreach ($outputHooks[$name] ?? [] as $hook) {
+                        $reached[$hook['route']] ??= $hook;
+                    }
                 }
             }
             if ($reached === []) {
@@ -69,6 +76,28 @@ final class PluginFinder implements FinderInterface
                     $by = is_array($by) ? array_values(array_filter($by, 'is_string')) : [];
                     $target['entry']->extra['extended_by'] = array_values(array_unique([...$by, $plugin['module']->label()]));
                 }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Core methods that build or send the storefront page (flag-rules.json, output_hooks), by
+     * class: a plugin on one runs for every visitor.
+     *
+     * @return array<string, list<array{route: string, auth: string, method: ?string, entry: ?EntryPoint}>>
+     */
+    private function outputHooks(MapContext $context): array
+    {
+        $rule = $context->rule('output_hooks');
+        $label = Json::string($rule['route'] ?? null) ?? 'page output';
+        $out = [];
+        foreach (Json::list($rule['targets'] ?? null) as $target) {
+            $target = Json::map($target);
+            $class = (string) Json::string($target['class'] ?? null);
+            foreach (Json::stringList($target['methods'] ?? null) as $method) {
+                $out[strtolower($class)][] = ['route' => sprintf('%s: %s::%s()', $label, $class, $method), 'auth' => AuthLevel::ANONYMOUS, 'method' => $method, 'entry' => null];
             }
         }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config>
+    <default>
+        <flag_good>
+            <security><enable_token>1</enable_token></security>
+        </flag_good>
+    </default>
+</config>

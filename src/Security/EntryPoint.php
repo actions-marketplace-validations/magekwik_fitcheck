@@ -46,6 +46,11 @@ final class EntryPoint
         'extended' => 'core entry point with custom or private code attached',
         'customer_bound' => 'customer ID forced from the token',
         'upload_dir_php' => 'PHP file in pub/media or pub/static, a common web shell location',
+        'state_change_on_get' => 'changes data on a GET request with no form key check, so a link can make a logged-in user do it (CSRF)',
+        'admin_state_change_on_get' => 'admin action that changes data on a GET request with no form key check; only the admin secret URL key stops CSRF',
+        'auth_off_by_default' => 'its access check runs only when a setting is on, and the setting is off by default',
+        'unfiltered_read' => 'returns stored records to anyone with no visible status, active or store filter',
+        'discloses_platform' => 'tells anyone the Magento or module version',
     ];
 
     /**

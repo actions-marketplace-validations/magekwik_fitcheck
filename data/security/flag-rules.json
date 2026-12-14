@@ -1,0 +1,141 @@
+{
+    "description": "Static flag rules for the security map: no model needed. Each rule adds a flag to an entry point; none removes one. Added after the real-world benchmark of 14 December 2026 (docs/security-benchmark.md). Patterns are PHP regular expressions without delimiters, matched case-insensitively.",
+    "version": 1,
+    "state_change_on_get": {
+        "about": "A controller that accepts GET (or any method) and calls a method that changes data, with no form key check in the class. Magento checks the form key only on POST. Admin controllers get admin_state_change_on_get instead: there the admin secret URL key, on by default, is the remaining guard.",
+        "call_prefixes": [
+            "delete",
+            "remove",
+            "cancel",
+            "save",
+            "update",
+            "truncate",
+            "purge",
+            "clean",
+            "place",
+            "refund",
+            "void",
+            "capture",
+            "setDefault",
+            "reset",
+            "unsubscribe",
+            "subscribe",
+            "approve",
+            "reject"
+        ],
+        "form_key_evidence": "formKey|form_key|FormKey",
+        "ignore_calls": [
+            "saveXML",
+            "saveHTML",
+            "removeHandle",
+            "removeChild",
+            "removeAttribute",
+            "saveToSession",
+            "removeItem"
+        ]
+    },
+    "auth_off_by_default": {
+        "about": "An access check inside an if on a setting, where the setting is off or missing in the module's etc/config.xml defaults.",
+        "check_evidence": "authoriz|token|\\b401\\b|forbidden|not allowed|denied|password|secret|signature|unauthori",
+        "config_calls": [
+            "isSetFlag",
+            "getValue"
+        ]
+    },
+    "unfiltered_read": {
+        "about": "An anonymous read (REST GET on a repository, or a GraphQL query) with no visible filter on status, active, published, visibility or store in the methods it reaches (three calls deep), and no plugin on the service. An array key counts only with a constant value (a number, true, or Class::CONSTANT).",
+        "read_calls": [
+            "getList",
+            "getById",
+            "getByCode",
+            "getByUrlKey",
+            "getByIdentifier",
+            "load",
+            "getCollection"
+        ],
+        "rest_service": "Repository",
+        "evidence": [
+            "->(isActive|getIsActive|isEnabled|getIsEnabled|isPublished|isVisible|canRead\\w*|canView\\w*|add\\w*StoreFilter|addActiveFilter|addEnabledFilter|addVisibilityFilter|addIsActiveFilter|addPublishedFilter|setStoreFilter)\\s*\\(",
+            "->(addFieldToFilter|addAttributeToFilter|addFilter|setFilter|where)\\s*\\(\\s*['\"](main_table\\.)?(status|is_active|active|is_published|published|enabled|visibility|store_id)\\b",
+            "(::(STATUS|IS_ACTIVE|ACTIVE|IS_PUBLISHED|VISIBILITY|STORE_ID|STORE_IDS)|['\"](status|is_active|is_published|visibility|store_id|store_ids)['\"])\\s*=>\\s*(\\d|true\\b|self::|static::|[A-Z]\\w*(\\\\\\w+)*::)"
+        ]
+    },
+    "discloses_platform": {
+        "about": "An anonymous entry point whose handler or its direct dependencies read the Magento version or edition, or module versions.",
+        "class_names": "^Magento\\\\Framework\\\\App\\\\ProductMetadata(Interface)?$|^Magento\\\\Framework\\\\Module\\\\(ModuleListInterface|ResourceInterface|PackageInfo)$",
+        "calls": [
+            "getEdition",
+            "getDbVersion",
+            "getDataVersion"
+        ]
+    },
+    "output_hooks": {
+        "about": "Core methods that build or send the page to the visitor. A custom or private plugin on one runs on every storefront page, on HTML that can hold visitor-supplied text. Checked against magento/framework 103.0.9.",
+        "route": "page output",
+        "targets": [
+            {
+                "class": "Magento\\Framework\\View\\LayoutInterface",
+                "methods": [
+                    "getOutput"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Layout",
+                "methods": [
+                    "getOutput"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\Controller\\ResultInterface",
+                "methods": [
+                    "renderResult"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Result\\Layout",
+                "methods": [
+                    "renderResult"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Result\\Page",
+                "methods": [
+                    "renderResult"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\App\\ResponseInterface",
+                "methods": [
+                    "sendResponse"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\App\\Response\\Http",
+                "methods": [
+                    "sendResponse",
+                    "setBody",
+                    "appendBody"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Element\\AbstractBlock",
+                "methods": [
+                    "toHtml"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Element\\Template",
+                "methods": [
+                    "toHtml",
+                    "fetchView"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\TemplateEngine\\Php",
+                "methods": [
+                    "render"
+                ]
+            }
+        ]
+    }
+}

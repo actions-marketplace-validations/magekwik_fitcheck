@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Magekwik\FitCheck\Tests\Unit\Security;
+
+use Magekwik\FitCheck\Security\AuthLevel;
+use Magekwik\FitCheck\Security\EntryPoint;
+use Magekwik\FitCheck\Security\MapBuilder;
+use Magekwik\FitCheck\Security\SurfaceMap;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Static flags from data/security/flag-rules.json, added after the real-world benchmark. The
+ * fixture store has Flag_Bad with each pattern and Flag_Good with the guarded version of each.
+ */
+final class StaticFlagsTest extends TestCase
+{
+    private const STORE = __DIR__ . '/../../fixtures/security/store-flags';
+
+    private static ?SurfaceMap $map = null;
+
+    private static function entry(string $type, string $route): EntryPoint
+    {
+        self::$map ??= (new MapBuilder())->build(self::STORE);
+        foreach (self::$map->entries as $entry) {
+            if ($entry->type === $type && $entry->route === $route) {
+                return $entry;
+            }
+        }
+        self::fail(sprintf('No %s entry for %s', $type, $route));
+    }
+
+    public function testStateChangeOnGetWithoutAFormKey(): void
+    {
+        $bad = self::entry(EntryPoint::CONTROLLER, '/flagbad/newsletter/unsubscribe');
+        self::assertSame(['state_change_on_get'], $bad->flags);
+        self::assertSame(['deleteById'], $bad->extra['state_change_calls']);
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/newsletter/unsubscribe')->flags, 'A form key check clears it.');
+    }
+
+    public function testAdminStateChangeOnGetIsItsOwnFlag(): void
+    {
+        self::assertSame(['admin_state_change_on_get'], self::entry(EntryPoint::ADMIN_CONTROLLER, '/admin/flagbadadmin/item/delete')->flags);
+        self::assertSame([], self::entry(EntryPoint::ADMIN_CONTROLLER, '/admin/flaggoodadmin/item/delete')->flags, 'POST only clears it.');
+    }
+
+    public function testAccessCheckOffByDefault(): void
+    {
+        $bad = self::entry(EntryPoint::CONTROLLER, '/flagbad/metrics/index');
+        self::assertSame(['auth_off_by_default'], $bad->flags);
+        self::assertSame('flag_bad/security/enable_token', $bad->extra['setting']);
+        self::assertNull($bad->extra['setting_default']);
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/metrics/index')->flags, 'A default of 1 in etc/config.xml clears it.');
+    }
+
+    public function testAnonymousReadsWithNoVisibilityFilter(): void
+    {
+        self::assertTrue(self::entry(EntryPoint::REST, '/rest/V1/flagbad/items/:id')->has('unfiltered_read'));
+        self::assertTrue(self::entry(EntryPoint::GRAPHQL, 'query flagBadItems')->has('unfiltered_read'));
+        self::assertSame([], self::entry(EntryPoint::REST, '/rest/V1/flaggood/items/:id')->flags, 'An is_active filter clears it.');
+        self::assertSame([], self::entry(EntryPoint::GRAPHQL, 'query flagGoodItems')->flags, 'The filter is found through the repository the resolver calls.');
+    }
+
+    public function testPlatformVersionDisclosure(): void
+    {
+        self::assertSame(['discloses_platform'], self::entry(EntryPoint::REST, '/rest/V1/flagbad/info')->flags);
+        self::assertSame([], self::entry(EntryPoint::REST, '/rest/V1/flaggood/info')->flags);
+    }
+
+    public function testPluginsOnPageOutputAreAnonymousEntryPoints(): void
+    {
+        $plugin = self::entry(EntryPoint::PLUGIN, 'page output: Magento\Framework\View\LayoutInterface::getOutput()');
+        self::assertSame(AuthLevel::ANONYMOUS, $plugin->auth);
+        self::assertSame('Flag\Bad\Plugin\RewriteImages', $plugin->handlerClass);
+        self::assertSame('afterGetOutput', $plugin->handlerMethod);
+    }
+
+    public function testGraphQlResolversGuardedByAHelperThatThrows(): void
+    {
+        $good = self::entry(EntryPoint::GRAPHQL, 'mutation flagGoodDeleteItem');
+        self::assertSame(AuthLevel::ADMIN, $good->auth);
+        self::assertStringContainsString('Flag\Good\Model\Resolver\Guard::assertAllowed()', $good->authBasis);
+        self::assertSame(AuthLevel::ANONYMOUS, self::entry(EntryPoint::GRAPHQL, 'mutation flagBadDeleteItem')->auth, 'A helper that only returns false is not a guard.');
+    }
+}

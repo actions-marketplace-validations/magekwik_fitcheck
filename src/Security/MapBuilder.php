@@ -14,6 +14,7 @@ use Magekwik\FitCheck\Security\Finder\PluginFinder;
 use Magekwik\FitCheck\Security\Finder\RestRouteFinder;
 use Magekwik\FitCheck\Security\Finder\RouterFinder;
 use Magekwik\FitCheck\Security\Finder\SecondOrderFinder;
+use Magekwik\FitCheck\Security\Finder\StaticFlagger;
 use Magekwik\FitCheck\Security\Finder\StrayScriptFinder;
 use Magekwik\FitCheck\Security\Finder\TemplateDirectiveFinder;
 use Magekwik\FitCheck\Security\Finder\WebhookFlagger;
@@ -53,6 +54,7 @@ final class MapBuilder
             new DiConfig($files, $mapped),
             CoreSurface::fromJson(self::read($dataDir . '/core-surface.json')),
             Json::stringList(Json::map(Json::decodeObject(self::read($dataDir . '/guest-events.json') ?? '{}'))['events'] ?? null),
+            Json::map(Json::decodeObject(self::read($dataDir . '/flag-rules.json') ?? '{}')),
         );
 
         /** @var list<FinderInterface> $finders */
@@ -67,6 +69,7 @@ final class MapBuilder
             new SecondOrderFinder(),
             new TemplateDirectiveFinder(),
             new WebhookFlagger(),
+            new StaticFlagger(),
         ];
         foreach ($finders as $finder) {
             foreach ($finder->find($context) as $entry) {
