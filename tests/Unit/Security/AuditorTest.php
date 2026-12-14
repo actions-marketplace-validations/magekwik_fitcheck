@@ -187,6 +187,16 @@ final class AuditorTest extends TestCase
         self::assertSame('200000', trim((string) file_get_contents($dir . '/bytes')));
     }
 
+    public function testCommandProviderKeepsAnAnswerPrintedDirectly(): void
+    {
+        $dir = $this->tempDir();
+        $answer = '{"result": "no_finding", "reason": "Parameters are bound.", "findings": []}';
+        file_put_contents($dir . '/answer.json', $answer);
+        $response = (new CommandProvider('cat > /dev/null; cat ' . $dir . '/answer.json'))->complete('prompt');
+        self::assertSame($answer, $response->text);
+        self::assertNull($response->costUsd);
+    }
+
     public function testCommandProviderFailures(): void
     {
         $this->expectException(ProviderException::class);

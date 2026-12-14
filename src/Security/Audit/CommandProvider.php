@@ -75,8 +75,10 @@ final class CommandProvider implements ModelProviderInterface
             throw new ProviderException('The model command printed nothing.');
         }
 
+        // The Claude Code CLI wraps the answer: {"type": "result", "result": "...", ...}. An answer
+        // printed directly also has a "result" key, so only unwrap the CLI's own shape.
         $wrapper = Json::decodeObject($stdout);
-        if ($wrapper !== null && is_string($wrapper['result'] ?? null)) {
+        if ($wrapper !== null && ($wrapper['type'] ?? null) === 'result' && is_string($wrapper['result'] ?? null)) {
             $usage = Json::map($wrapper['usage'] ?? null);
             $cost = $wrapper['total_cost_usd'] ?? null;
 
