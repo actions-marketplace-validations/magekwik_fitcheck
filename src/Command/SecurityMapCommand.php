@@ -15,7 +15,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'security:map', description: 'List every entry point an outsider can reach in custom and private modules (static, offline)')]
+#[AsCommand(name: 'security:map', description: 'Preview: List every entry point an outsider can reach in custom and private modules (static, offline)')]
 final class SecurityMapCommand extends Command
 {
     private const REPORTERS = ['text', 'markdown', 'json'];
@@ -27,6 +27,8 @@ final class SecurityMapCommand extends Command
             ->addOption('reporter', 'r', InputOption::VALUE_REQUIRED, 'text, markdown or json (json prints entrypoints.json)', 'text')
             ->addOption('output-dir', 'o', InputOption::VALUE_REQUIRED, 'Write inventory.json, entrypoints.json and summary.md to this directory')
             ->setHelp(<<<'HELP'
+                Preview: the rules, flags and output may change in minor releases.
+
                 Maps the attack surface of a Magento 2 store without running it: REST routes, frontend and
                 admin controllers, GraphQL operations, plugins and observers on guest paths, scripts under
                 pub/, cron jobs, queue consumers and template filter calls, each with the auth level it needs.
