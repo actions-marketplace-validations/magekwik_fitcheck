@@ -2,6 +2,15 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-14 (FitCheck Security: real-world benchmark)
+
+- **Real-world benchmark built and run:** 20 advisories in 16 open-source Magento 2 extensions, vulnerable and fixed release each (`tools/security-realworld/`, results in `docs/security-benchmark.md`). Cases came from Packagist's security advisories API (https://packagist.org/api/security-advisories/, read 14 December 2026), limited to extensions with public source, an MIT or OSL-3.0 licence (from the repo or its `composer.json`), and tagged releases. Magento core and OpenMage were left out. No paid extension code was sent to a model.
+- **Result:** of 12 advisories in scope, 5 caught by the free map, 1 partly by the AI, 4 listed as anonymous entry points without a flag, 2 missed. 8 more need an admin login or an admin's browser and are out of scope by design. The AI also reported two Payone bugs the advisory does not mention, both fixed in the same release, and no false positives (90 model calls, US$9.92 as reported by the CLI).
+- **Fixed: an admin controller whose class and parents extend nothing is flagged `not_backend_action`** (auth level unknown) without `vendor/`. The whole class chain is in the project files, so it cannot reach `Magento\Backend\App\AbstractAction`. Before, the flag needed Magento's classes installed, so yireo/magento2-emailtester2 1.8.2 (an admin preview anyone could open) was mapped as admin-only.
+- **Changed: only a new URL open to anyone fails `--fail-on-new` for being open** (controllers, routers, REST, GraphQL, stray scripts). A new plugin or observer fails it only with a risky flag or a finding; its slice is still audited. Reason: the Doofinder upgrade in the benchmark failed the check for an observer on a storefront event, which adds no URL.
+- **Gaps recorded, not built:** bugs with no risky call (missing publication filters, inactive records returned, open config defaults; 4 advisories), state-changing GET actions without a form key (3), plugins on page output as entry points (1), and custom authorization helpers in GraphQL resolvers (the map overstates anonymous mutations). These are the next candidates for the map and the slicer.
+- **Public extensions stay with the known-bug check.** The benchmark audits each extension from `app/code`, as custom code. In a store, a package from public Packagist is not sent to the AI; MK009 with `--advisories` covers it.
+
 ## 2026-12-14 (FitCheck Security: pull request baseline and gate)
 
 - **Kishore's direction, 14 December 2026: stay on the core security idea.** No reproducer (stage 5) for now: booting each store is environment provisioning, a different and harder job, and it breaks hard rule 3. Built instead: a known-bug check without AI, and a baseline so a pull request audits only what it changed. Next: a real-world benchmark of disclosed bugs in open-source extensions. Recorded for later, not built: a download-only `composer install --no-scripts --no-plugins` (needs a rule 3 wording change), and reproducing a candidate against the user's own staging URL (no booting by FitCheck).

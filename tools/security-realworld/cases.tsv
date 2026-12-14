@@ -1,0 +1,16 @@
+elasticsuite-thesaurus	Smile-SA/elasticsuite	src/module-elasticsuite-thesaurus	2.12.2.2	2.12.3	GHSA-j4vw-mj39-fg2x
+elasticsuite-skuposition	Smile-SA/elasticsuite	src/module-elasticsuite-virtual-category	2.12.2.1	2.12.2.2	GHSA-7j9j-4fph-828g
+doofinder	doofinder/doofinder-magento2	Doofinder/Feed	v1.8.3	v1.9.4	GHSA-m4gh-976q-c537,GHSA-qwv4-gh6w-xjp9,GHSA-6c8c-g5cx-4vp3
+pagebuilder-import	mage-os/module-pagebuilder-template-import-export	.	1.8.1	1.9.0	GHSA-hrj3-88v2-6wjx
+mageos-blog	mage-os-lab/module-blog	.	v1.4.3	v1.4.4	GHSA-g478-vjq4-75hf
+twint	Twint-AG/twint-magento-extension	.	1.3.7	1.3.8	GHSA-4634-78fh-h7r8
+payone	PAYONE-GmbH/magento-2	.	v3.18.0	v3.18.1	GHSA-3p4x-5jh6-3p5g
+emailtester2	yireo/Yireo_EmailTester2	.	1.8.2	1.8.3	GHSA-53xf-vx4x-pr96
+taxratesmanager2	yireo/Yireo_TaxRatesManager2	.	1.3.2	2.0.0	GHSA-vvm4-v3qf-5q2v,GHSA-rm45-rhgw-jrc2,GHSA-w7pq-8cjj-9322
+nextgenimages	yireo/Yireo_NextGenImages	.	0.5.17	0.5.18	GHSA-77c5-w5f2-x74r
+inventorylog	elgentos/magento2-inventory-log	.	1.2.1	1.2.2	GHSA-cvx9-cq2w-3h3p
+customentity	Smile-SA/magento2-module-custom-entity	.	1.3.15	1.3.16	GHSA-wfv9-fj98-wjph
+retailer	Smile-SA/magento2-module-retailer	.	2.0.3	2.0.4	GHSA-p4c3-c8wg-wjqm
+prometheus	run-as-root/magento2-prometheus-exporter	.	4.3.0	4.4.0	GHSA-f839-c954-vr6x
+deleteanyorder2	yireo/Yireo_DeleteAnyOrder2	.	1.0.8	1.1.0	GHSA-xxw5-438h-c6f2
+eavattributemanager	yireo/Yireo_EavAttributeManager	.	1.0.0	1.1.0	GHSA-5fjq-rgfw-37q4

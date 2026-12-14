@@ -8,7 +8,61 @@ Run with `php tools/security-benchmark.php --ai-command='<model command>'`. One 
 
 Targets from the build brief: recall of at least 80%, and no guarded module reported. Both met on this run.
 
-**Read this with care.** The 24 modules were written for the benchmark, each with one short handler and the flaw in plain sight. They show the pipeline works end to end and that the guards in the prompt are respected; they do not show how the auditor does on large, indirect real code. The next cases to add are public known-vulnerable extension versions (see `docs/DECISIONS.md`, 2026-12-09).
+**Read this with care.** The 24 modules were written for the benchmark, each with one short handler and the flaw in plain sight. They show the pipeline works end to end and that the guards in the prompt are respected; they do not show how the auditor does on large, indirect real code. The real-world benchmark below adds disclosed bugs in published extensions.
+
+## Real-world benchmark, 2026-12-14
+
+16 open-source Magento 2 extensions with 20 published security advisories, each audited at the last vulnerable release and at the first fixed one. The cases are in `tools/security-realworld/cases.tsv`; `tools/security-realworld/build.sh WORK` builds the stores and `FITCHECK_AI_COMMAND=... tools/security-realworld/run.sh WORK` audits them (model time, never part of `composer test`). The vulnerable release gets a full audit and a baseline; the fixed release is compared with that baseline, as an upgrade pull request would be.
+
+**How the cases were chosen.** Every advisory on Packagist's security advisories API (read 14 December 2026) for a Magento 2 extension with public source, an open-source licence (MIT or OSL-3.0, from the repo or its `composer.json`) and tagged vulnerable and fixed releases. Magento core and OpenMage (Magento 1) were left out. Each extension sits in `app/code`, so it is audited as custom code: in a real store a public package is covered by the known-bug check (MK009 with `--advisories`), not by the AI.
+
+Model command: Claude Code CLI 2.1.333, print mode, no tools, default model (subscription). Prompt v1, depth 6.
+
+### Results
+
+| Advisory | Extension | Bug | Needs | Free map (no AI) | AI audit | Result |
+|---|---|---|---|---|---|---|
+| GHSA-m4gh-976q-c537 | doofinder/doofinder-magento2 | callback flushes caches, no auth | nothing | flagged: CSRF off, webhook with no signature check | no slice | caught (map) |
+| GHSA-qwv4-gh6w-xjp9 | doofinder/doofinder-magento2 | admin actions with no ACL resource leak integration tokens | any admin role | flagged: no ADMIN_RESOURCE | admin, not sliced | caught (map) |
+| GHSA-6c8c-g5cx-4vp3 | doofinder/doofinder-magento2 | REST route discloses versions and store structure | nothing | listed as an anonymous REST route, no flag | no slice | listed only |
+| GHSA-53xf-vx4x-pr96 | yireo/magento2-emailtester2 | admin email preview needs no login | nothing | missed, then fixed in this run: flagged "not a backend action" | 2 slices, no finding | caught (map, after the fix) |
+| GHSA-cvx9-cq2w-3h3p | elgentos/magento2-inventory-log | admin pages skip the ACL check | any admin role | flagged | admin, not sliced | caught (map) |
+| GHSA-wfv9-fj98-wjph | smile/module-custom-entity | mass delete has no ACL resource | any admin role | flagged: no ADMIN_RESOURCE | admin, not sliced | caught (map) |
+| GHSA-4634-78fh-h7r8 | twint-ag/twint-magento-extension | four storefront actions act on other customers' payments | nothing | listed as anonymous controllers | found part 1 of 4 (`Regular/Payment.php`, any order loaded by ID); parts 2 to 4 reach no sink or were judged safe | partly caught (AI) |
+| GHSA-3p4x-5jh6-3p5g | payone-gmbh/magento-2 | TLS checks off, unauthenticated forwarding endpoint, CSRF on saved payment data | nothing | listed as anonymous controllers, no flag | none of the three | missed |
+| GHSA-g478-vjq4-75hf | mage-os/module-blog | GraphQL queries return drafts and other store views | nothing | listed as anonymous queries | 16 slices, no finding (a missing filter, not a sink) | listed only |
+| GHSA-p4c3-c8wg-wjqm | smile/module-retailer | REST route returns inactive retailers | nothing | listed as an anonymous REST route | no slice | listed only |
+| GHSA-f839-c954-vr6x | run-as-root/magento2-prometheus-exporter | `/metrics` readable without a token by default | nothing | listed as an anonymous controller | no slice (a config default) | listed only |
+| GHSA-77c5-w5f2-x74r | yireo/magento2-next-gen-images | path traversal in image URLs found in page output | nothing | no entry point (a plugin on page output) | no slice | missed |
+| GHSA-7j9j-4fph-828g | smile/elasticsuite | SQL injection through SKUs in a widget | admin or content editor | no entry point | not sliced | out of scope |
+| GHSA-j4vw-mj39-fg2x | smile/elasticsuite | SQL injection in an admin grid filter | restricted admin | admin route, no flag | admin, not sliced | out of scope |
+| GHSA-hrj3-88v2-6wjx | mage-os/module-pagebuilder-template-import-export | template import writes PHP files | admin | admin route, no flag | admin, not sliced | out of scope |
+| GHSA-vvm4-v3qf-5q2v | yireo/magento2-taxratesmanager2 | ACL resource placed outside the tax tree | restricted admin | no flag | not sliced | out of scope |
+| GHSA-rm45-rhgw-jrc2 | yireo/magento2-taxratesmanager2 | CSRF on admin GET actions | admin's browser | no flag | not sliced | out of scope |
+| GHSA-w7pq-8cjj-9322 | yireo/magento2-taxratesmanager2 | SSRF through an admin-set feed URL | admin | cron job listed | 1 slice, judged safe (admin-set URL) | out of scope |
+| GHSA-xxw5-438h-c6f2 | yireo/magento2-deleteanyorder2 | CSRF on admin delete actions | admin's browser | no flag | not sliced | out of scope |
+| GHSA-5fjq-rgfw-37q4 | yireo/magento2-eav-attribute-manager | admin sets any model class and table | admin | no flag | not sliced | out of scope |
+
+**In scope** (an attacker with no admin login, or any admin role where an ACL check is missing): 12 advisories. Caught: 5 by the free map (one only after the fix made in this run), 1 partly by the AI. Listed as an anonymous entry point but not flagged: 4. A pull request adding any of these 4 would fail `--fail-on-new` as a new URL open to anyone; on a store that already has them, they are in the map but not called out. Missed: 2.
+
+**Out of scope by design:** 8 advisories need an admin login, an admin's browser (CSRF) or admin-entered settings. The AI step audits only entry points reachable without an admin login, and the map flags admin actions only when any admin role can call them.
+
+**Found beyond the advisories.** In payone-gmbh/magento-2 3.18.0 the AI reported two candidates that the advisory does not mention, and both are fixed in the same 3.18.1 release (commit 3401c6f, "Improvements"): `Service/V1/EditAddress.php` let a logged-in customer edit any customer's address by ID (3.18.1 adds an owner check), and `Controller/Onepage/Returned.php` loaded any order by increment ID (3.18.1 adds a signature check).
+
+**False positives: none.** The AI reported 3 candidates on the vulnerable releases (the TWINT bug and the two Payone bugs above, each fixed in the next release) and none on the fixed releases. Only 8 of the 16 extensions had a path the AI step audits. 90 model calls, 533 seconds of model time, US$9.92 as reported by the CLI.
+
+**Upgrade pull requests.** Comparing each fixed release with its vulnerable baseline audited only the changed slices: 25 model calls instead of 63 for full audits. One false alarm was found and fixed: the Doofinder upgrade adds an observer on a storefront event, and the check failed it as "new, and anyone can call it". An observer or plugin adds no URL, so now only new URLs (controllers, routers, REST, GraphQL, stray scripts) fail the check for being open; observers and plugins fail it only with a risky flag or a finding.
+
+### What this shows
+
+- The free map does most of the work on real code: missing ACL resources, actions that skip the admin login, and unsigned webhooks, all without a model.
+- The AI step earns its place on ownership bugs (an object loaded by an ID from the request with no owner check): it found the TWINT bug and two Payone bugs that the advisory left out, with no false positives.
+- Gaps, in order of how many real bugs they cost:
+  1. Bugs with no sink: a query with no publication filter, a route that returns inactive records, a config default that leaves an endpoint open. The slicer only sends paths that reach a risky call to the AI. 4 advisories.
+  2. State-changing GET actions without a form key (CSRF) are not flagged, on the storefront or in the admin. 3 advisories.
+  3. Plugins on page output are not entry points. 1 advisory.
+  4. Custom authorization helpers are not recognised: the map lists 12 Mage-OS Blog GraphQL mutations as anonymous although each calls `AdminAuthorization::assertAuthorized()`. The AI saw the check and reported nothing, but the map overstates the anonymous count.
+- Fixed during this run: an admin controller whose class extends nothing is now flagged as not a backend action (the admin login check never runs), which is decidable without `vendor/`. Before, it was only flagged when Magento's classes were installed.
 
 ## 2026-12-09 by module
 

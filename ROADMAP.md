@@ -77,6 +77,7 @@ Goal: prove a change, then fix it.
 - [x] FitCheck Security Phase 1, entry-point map (`security:map`), built 2026-12-09 ahead of this phase because it is static and free
 - [x] FitCheck Security Phase 2, slicer and AI audit (`security:audit`), built 2026-12-09 at Kishore's request; the model is the user's own command
 - [x] FitCheck Security pull request gate (`--baseline`, `--fail-on-new`), built 2026-12-14 without billing. The reproducer (brief Phase 3) is deferred; next is a real-world benchmark of disclosed bugs
+- [x] FitCheck Security real-world benchmark, 2026-12-14: 20 advisories in 16 open-source extensions (`docs/security-benchmark.md`). Next: the gaps it found (bugs with no risky call, CSRF on GET actions, output plugins, custom auth helpers)
 
 **Gate 4:** fix PRs merged without edits in at least half of cases.
 
