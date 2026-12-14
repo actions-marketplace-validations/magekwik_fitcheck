@@ -1,0 +1,58 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "FitCheck Security baseline",
+    "description": "What a store looked like on its main branch: the entry points in custom and private modules, a fingerprint of each slice with the AI verdict it got, and the decisions people made about findings. Written by security:audit --update-baseline. It holds no source code.",
+    "type": "object",
+    "required": ["schema_version", "created", "tool_version", "vendor_installed", "sink_catalogue_version", "prompt_version", "depth", "entries", "slices", "decisions"],
+    "properties": {
+        "schema_version": {"const": 1},
+        "created": {"type": "string"},
+        "tool_version": {"type": "string"},
+        "provider": {"type": ["string", "null"]},
+        "vendor_installed": {"type": "boolean"},
+        "sink_catalogue_version": {"type": "integer"},
+        "prompt_version": {"type": "integer"},
+        "depth": {"type": "integer"},
+        "entries": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["entry", "type", "module", "origin", "auth", "flags"],
+                "properties": {
+                    "entry": {"type": "string"},
+                    "type": {"type": "string"},
+                    "module": {"type": "string"},
+                    "origin": {"enum": ["custom", "private", "public", "core"]},
+                    "auth": {"enum": ["anonymous", "customer", "admin", "unknown"]},
+                    "flags": {"type": "array", "items": {"type": "string"}}
+                }
+            }
+        },
+        "slices": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["hash", "entry_id", "entry", "verdict", "findings"],
+                "properties": {
+                    "hash": {"type": "string"},
+                    "entry_id": {"type": "string"},
+                    "entry": {"type": "string"},
+                    "verdict": {"enum": ["finding", "no_finding", "error", "not_audited"]},
+                    "findings": {"type": "array", "items": {"type": "object", "required": ["fingerprint", "class", "sink"]}}
+                }
+            }
+        },
+        "decisions": {
+            "description": "Keyed by a finding fingerprint or an entry point ID (ep-...). Edit by hand and commit.",
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                    "status": {"enum": ["accepted", "false_positive", "confirmed"]},
+                    "note": {"type": "string"}
+                }
+            }
+        }
+    }
+}

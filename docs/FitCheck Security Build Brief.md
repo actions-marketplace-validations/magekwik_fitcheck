@@ -2,7 +2,7 @@
 
 Dec 9, 2026 · @Kanaka Kishore Kandregula
 
-**Status, 9 December 2026:** Phase 1 (Map) is built as `magekwik-fitcheck security:map` and `command: security:map` in the Action. Phase 2 (Audit) is built as `security:audit`: slicer, sink catalogue, auditor through a model command of the user's choice, `findings.json`, Markdown and SARIF ([docs/security-map.md](security-map.md), results in [docs/security-benchmark.md](security-benchmark.md)). Phases 3 and 4 wait on the decisions in [Review, 9 December 2026](#review-9-december-2026). Corrections made in this brief during the build are marked "(corrected)".
+**Status, 9 December 2026:** Phase 1 (Map) is built as `magekwik-fitcheck security:map` and `command: security:map` in the Action. Phase 2 (Audit) is built as `security:audit`: slicer, sink catalogue, auditor through a model command of the user's choice, `findings.json`, Markdown and SARIF ([docs/security-map.md](security-map.md), results in [docs/security-benchmark.md](security-benchmark.md)). Phases 3 and 4 wait on the decisions in [Review, 9 December 2026](#review-9-december-2026). **14 December 2026:** the Phase 4 pull request gate is built without billing (`security:audit --baseline --fail-on-new`, see [Decisions, 14 December 2026](#decisions-14-december-2026)); Phase 3 (reproducer) is deferred. Corrections made in this brief during the build are marked "(corrected)".
 
 ## Purpose and scope
 
@@ -330,3 +330,8 @@ None of these is a confirmed flaw. They are the doors the audit stage would read
 - thingstoall run time: 14 slices from the store's own modules, 0 candidates, 110 seconds of model time. With paid modules installed the map gives 27 slices, about 4 minutes at the same rate: well under 30. The paid-module slices were not sent to a model, because extension licence terms are an open risk (see Risks).
 - Model: Claude Code CLI in print mode with no tools, as the user's model command. The built-in bring-your-own-key provider and the Magekwik-proxied key are not built (decision 1 above).
 
+## Decisions, 14 December 2026
+
+- **Phase 3 (reproducer) is deferred.** Booting every store is environment provisioning, not security analysis, and it breaks hard rule 3. Recorded for later: reproducing a candidate against the user's own staging URL (no booting by FitCheck), and a download-only `composer install --no-scripts --no-plugins` so the map sees paid code without `vendor/` in the repo.
+- **Phase 4 gate built, without licence check or billing.** A baseline committed to the store repo (`.fitcheck/security-baseline.json`) replaces the allowlist file. Pull requests audit only new or changed slices and fail only on something new. Both Phase 4 acceptance checks pass (details in `docs/DECISIONS.md`, 14 December 2026).
+- **Benchmark source:** magevulndb's terms forbid use in commercial products, so its entries are not bundled as a check. Using it for the real-world benchmark (picking cases, not shipping the data) also needs a reading of those terms or Sansec's permission; disclosed bugs with GitHub advisories are the safe source. Next step: 10 to 20 disclosed bugs in open-source extensions, vulnerable and fixed release each, to measure recall on code FitCheck did not write.

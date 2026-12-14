@@ -94,13 +94,60 @@ Files in `--output-dir` (default `fitcheck-security/`): `inventory.json`, `entry
 
 **Stage 3, the slicer**, is static and offline. For each custom or private entry point that an anonymous or customer request reaches (admin entry points are out of scope), it follows calls from the handler for up to 6 levels (`--depth`): `$this->method()`, calls on typed properties and parameters, Magento factories (`FooFactory::create()` builds `Foo`), declared return types, static calls, and `di.xml` preferences. It only follows calls into custom and private code. Every method on the way is checked against the sink catalogue in `data/security/sinks.yaml`; the methods on a path to a sink become the slice, with line numbers. Entry points that reach no sink are listed as `no_sink`; unresolved ones as `skipped`.
 
-**Stage 4, the auditor**, runs only when you give it a model command (`--ai-command` or `FITCHECK_AI_COMMAND`) and `--offline` is not set. It sends **one slice at a time**, never the repository, to that command on stdin and reads one JSON answer on stdout. Every answer is checked against `data/security/audit-response.schema.json`, and its sink line must be a line the model was shown; a bad answer is retried once with the problems listed, then recorded as an error. Findings are **candidates**: severity stays `unconfirmed` until stage 5 reproduces them.
+**Stage 4, the auditor**, runs only when you give it a model command (`--ai-command` or `FITCHECK_AI_COMMAND`) and `--offline` is not set. It sends **one slice at a time**, never the repository, to that command on stdin and reads one JSON answer on stdout. Every answer is checked against `data/security/audit-response.schema.json`, and its sink line must be a line the model was shown; a bad answer is retried once with the problems listed, then recorded as an error. Findings are **candidates**: severity stays `unconfirmed` until a finding is reproduced, or a person marks it `confirmed` in the baseline (below).
 
 The model command is yours to choose: any CLI that reads a prompt on stdin and prints the model's answer works. The Claude Code CLI in print mode with no tools (`--output-format json --tools ""`) is one option; with its JSON output, `findings.json` also records the cost per run. Install and authenticate the CLI in your job as its own documentation describes. The Docker image does not include a model CLI, so the Action runs stages 1 to 3 only; run the PHAR in a normal job for stage 4.
 
 **Sending code to a model is your decision.** Only the slice text leaves the runner, and only to the command you named. Check that your model provider's terms and your extension licences allow it.
 
 SARIF upload to GitHub code scanning works on public repositories and on private ones with a GitHub Code Security licence. `report.md` carries the same content for everyone else.
+
+## Pull requests: baseline and gate
+
+Running every slice through a model on every pull request is slow and costly. A baseline avoids it.
+
+1. **Once, on the main branch**, write the baseline and commit it:
+
+   ```bash
+   FITCHECK_AI_COMMAND='<model command>' magekwik-fitcheck security:audit -d magento --update-baseline
+   git add .fitcheck/security-baseline.json
+   ```
+
+   Without a model command (or with `--offline`) the baseline still records the entry points and slice fingerprints, and the AI verdicts are filled in the next time it is updated with one.
+
+2. **On each pull request**, compare with it:
+
+   ```bash
+   magekwik-fitcheck security:audit -d magento --baseline=.fitcheck/security-baseline.json --fail-on-new
+   ```
+
+   The map and slicer run in full (seconds, no model). Each slice has a fingerprint of its code; an unchanged slice keeps its baseline verdict, and only new or changed slices go to the model. A pull request that touches no reachable path makes no model calls.
+
+3. **Update the baseline** on a schedule (weekly, or when `composer.lock` changes) with `--update-baseline`. That run also audits unchanged slices the baseline never audited, and every slice when the sink catalogue, prompt or depth changed.
+
+**What fails the check** (exit 1, only with `--fail-on-new`):
+
+- a new request entry point in a custom or private module that anyone can call without logging in;
+- a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`);
+- an existing entry point that got weaker: a lower auth level (admin or customer to anyone) or a new risky flag;
+- a new candidate finding.
+
+Everything already in the baseline is listed but does not fail. Changed slices the AI did not review (no model command, or `--max-slices` reached) are listed under "Changed code the AI did not review" and do not fail: review them by hand.
+
+**Accepting a change.** If the new entry point or finding is intended, run `--update-baseline` in the branch and commit the file, so the reviewer sees the change to the baseline in the pull request. To record a decision, edit `decisions` in the baseline by hand, keyed by a finding fingerprint or an entry point ID (both are in the report):
+
+```json
+"decisions": {
+    "8b9e4d771ab83fa6": {"status": "false_positive", "note": "id is cast to int in the repository"},
+    "ep-77ff7b944ddc": {"status": "accepted", "note": "public search endpoint"}
+}
+```
+
+`false_positive` and `accepted` stop an item failing the check; `confirmed` marks a finding as real (its severity in `findings.json` becomes `confirmed`). Decisions are kept when the baseline is updated.
+
+**What the baseline holds:** entry point IDs, routes, modules, auth levels and flags; a fingerprint per slice; the AI verdict and finding text (class, file, line, explanation, fix). No source code. It does list the store's weak spots, so keep it in a private repository. It must be made the same way as the pull request runs: if one has `vendor/` installed and the other does not, private modules are not compared and the report says so.
+
+Output: `comparison.json` in `--output-dir`, and the comparison at the top of `report.md` (which the Action writes to the job summary). In the Action, pass the flags with `args: --baseline=.fitcheck/security-baseline.json --fail-on-new`; the job fails only when the CLI exits 1.
 
 ## Benchmark
 
@@ -111,4 +158,5 @@ SARIF upload to GitHub code scanning works on public repositories and on private
 - `data/security/core-surface.json`: generated by `php tools/sync-core-surface.php <magento-project-with-vendor>`. Regenerate it for each new Magento minor release.
 - `data/security/sinks.yaml`: the sink catalogue, versioned. New sinks need no code change when an existing matcher kind fits.
 - `data/security/audit-response.schema.json`: the shape every auditor answer must have.
+- `data/security/baseline.schema.json`: the shape of `.fitcheck/security-baseline.json`; a baseline that does not match is refused with the reason.
 - `data/security/guest-events.json`: hand-kept list; each event name was found in Magento 2.4.9 source before it was added.

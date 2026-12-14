@@ -36,7 +36,7 @@ final class FindingsMarkdown
         $count = count($audit->findings);
         $lines[] = $count === 0
             ? '**No candidate findings.**'
-            : sprintf('**%d candidate %s.** None is confirmed yet: a candidate becomes a finding only when the reproducer (stage 5) exploits it on a throwaway copy of the store.', $count, $count === 1 ? 'finding' : 'findings');
+            : sprintf('**%d candidate %s.** None is confirmed yet: a candidate stays one until it is reproduced, or a person confirms it in the baseline.', $count, $count === 1 ? 'finding' : 'findings');
         $lines[] = '';
         foreach ($audit->findings as $finding) {
             $lines = array_merge($lines, $this->finding($finding));
@@ -75,7 +75,12 @@ final class FindingsMarkdown
             sprintf('- **Problem:** %s', $f->hypothesis),
             sprintf('- **How it would be proved:** %s', $f->proofPlan),
             sprintf('- **Fix:** %s', $f->fix),
-            sprintf('- **Status:** candidate, %s confidence, not reproduced', $f->confidence),
+            sprintf('- **Status:** %s', match ($f->status) {
+                'confirmed' => 'confirmed by a person (baseline decision)',
+                'false_positive' => 'marked false positive in the baseline',
+                'accepted' => 'accepted in the baseline',
+                default => sprintf('candidate, %s confidence, not reproduced', $f->confidence),
+            }),
             '',
         ];
     }

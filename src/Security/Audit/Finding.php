@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Magekwik\FitCheck\Security\Audit;
 
 use Magekwik\FitCheck\Security\Slice\Slice;
+use Magekwik\FitCheck\Support\Json;
 
-/** A candidate finding from the auditor. It stays "candidate" until stage 5 reproduces it. */
+/**
+ * A candidate finding from the auditor. It stays "candidate" until it is reproduced or a person
+ * marks it in the baseline as confirmed, false_positive or accepted.
+ */
 final class Finding
 {
     /**
@@ -25,6 +29,34 @@ final class Finding
         public readonly string $fix,
         public readonly string $status = 'candidate',
     ) {}
+
+    /**
+     * A finding kept in the baseline, shown again for an unchanged slice.
+     *
+     * @param array<string, mixed> $record
+     */
+    public static function fromRecord(string $id, Slice $slice, array $record): self
+    {
+        $sink = Json::map($record['sink'] ?? null);
+
+        return new self(
+            $id,
+            $slice,
+            (string) Json::string($record['class'] ?? null),
+            (string) Json::string($sink['file'] ?? null),
+            is_int($sink['line'] ?? null) ? $sink['line'] : 0,
+            Json::stringList($record['input_path'] ?? null),
+            (string) Json::string($record['hypothesis'] ?? null),
+            (string) Json::string($record['proof_plan'] ?? null),
+            (string) Json::string($record['confidence'] ?? null),
+            (string) Json::string($record['fix'] ?? null),
+        );
+    }
+
+    public function with(string $id, string $status): self
+    {
+        return new self($id, $this->slice, $this->sinkClass, $this->sinkFile, $this->sinkLine, $this->inputPath, $this->hypothesis, $this->proofPlan, $this->confidence, $this->fix, $status);
+    }
 
     /** Stable across runs while the slice and sink stay the same. */
     public function fingerprint(): string
@@ -56,7 +88,7 @@ final class Finding
             'proof_plan' => $this->proofPlan,
             'confidence' => $this->confidence,
             'fix' => $this->fix,
-            'severity' => 'unconfirmed',
+            'severity' => $this->status === 'confirmed' ? 'confirmed' : 'unconfirmed',
             'status' => $this->status,
         ];
     }

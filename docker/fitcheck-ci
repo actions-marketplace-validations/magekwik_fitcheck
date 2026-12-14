@@ -38,17 +38,19 @@ has_commit() {
 
 if [ "$COMMAND" = "security:audit" ]; then
     # FitCheck Security stages 1 to 4. Stage 4 only runs when FITCHECK_AI_COMMAND names a model
-    # command available in this container; otherwise it stops after slicing. Never fails the job.
+    # command available in this container; otherwise it stops after slicing. The job fails only
+    # when FITCHECK_ARGS has --baseline=FILE --fail-on-new and the branch adds something new.
     OUT="${FITCHECK_SECURITY_OUTPUT_DIR:-fitcheck-security}"
     # shellcheck disable=SC2086
     set -- ${FITCHECK_ARGS:-} "$@"
-    magekwik-fitcheck security:audit --working-dir="$WORKDIR" --output-dir="$OUT" --sarif-path-prefix="$WORKDIR" "$@"
+    STATUS=0
+    magekwik-fitcheck security:audit --working-dir="$WORKDIR" --output-dir="$OUT" --sarif-path-prefix="$WORKDIR" "$@" || STATUS=$?
     if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-        for f in summary.md report.md; do
-            [ -f "$OUT/$f" ] && cat "$OUT/$f" >> "$GITHUB_STEP_SUMMARY"
+        for f in report.md summary.md; do
+            if [ -f "$OUT/$f" ]; then cat "$OUT/$f" >> "$GITHUB_STEP_SUMMARY"; fi
         done
     fi
-    exit 0
+    exit "$STATUS"
 fi
 
 if [ "$COMMAND" = "security:map" ]; then

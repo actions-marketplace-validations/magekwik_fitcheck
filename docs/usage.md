@@ -104,7 +104,7 @@ Renovate: `"extends": ["github>magekwik/renovate-config-magento"]` ([magekwik/re
 | `matrix:show [version]` | Print the requirements the tool knows for a version (`--cloud` for the Cloud table); no version lists them all |
 | `data:update` | Fetch the latest matrix data into the cache (`--url` to use another source, `--offline` to do nothing) |
 | `security:map` | FitCheck Security: list every entry point an outsider can reach in custom and private modules, with its auth level (`--reporter=text\|markdown\|json`, `--output-dir`). Static and offline; never fails. See [docs/security-map.md](security-map.md) |
-| `security:audit` | FitCheck Security stages 1 to 4: map, slice each reachable path to a sink, and with `--ai-command` (or `FITCHECK_AI_COMMAND`) ask a model about each slice. Writes `slices.json`, `findings.json`, `report.md`, `findings.sarif`. See [docs/security-map.md](security-map.md) |
+| `security:audit` | FitCheck Security stages 1 to 4: map, slice each reachable path to a sink, and with `--ai-command` (or `FITCHECK_AI_COMMAND`) ask a model about each slice. Writes `slices.json`, `findings.json`, `report.md`, `findings.sarif`. With `--baseline=FILE` only new or changed slices are audited, and `--fail-on-new` exits 1 when the branch adds something new; `--update-baseline` writes the baseline. See [docs/security-map.md](security-map.md) |
 | `init` | One-time setup: write `.magekwik-fitcheck.yml`, add the CI step, point Renovate at the Magento rules (`-d`, `--platform`, `--dry-run`, `--no-ci`, `--force`). See [docs/setup.md](setup.md) |
 
 ## Options for check, scan and readiness
