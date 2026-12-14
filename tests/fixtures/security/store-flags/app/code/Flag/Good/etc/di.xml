@@ -2,4 +2,5 @@
 <config>
     <preference for="Flag\Good\Api\ItemRepositoryInterface" type="Flag\Good\Model\ItemRepository"/>
     <preference for="Flag\Good\Api\InfoInterface" type="Flag\Good\Model\Info"/>
+    <preference for="Flag\Good\Api\CardsInterface" type="Flag\Good\Model\Cards"/>
 </config>

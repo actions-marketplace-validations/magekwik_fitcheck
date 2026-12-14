@@ -70,13 +70,21 @@ final class Comparison
         $new = [];
         $weakened = [];
         $seen = [];
+        $current = [];
+        foreach (Baseline::audited($map) as $entry) {
+            $current[$entry->id()] = true;
+        }
         foreach (Baseline::audited($map) as $entry) {
             if (!$compared($entry->origin)) {
                 continue;
             }
             $id = $entry->id();
-            $seen[$id] = true;
             $before = $baseline->entries[$id] ?? null;
+            if ($before === null) {
+                $id = self::sameRouteOtherMethod($baseline, $entry, $current) ?? $id;
+                $before = $baseline->entries[$id] ?? null;
+            }
+            $seen[$id] = true;
             if ($before === null) {
                 $new[] = $entry;
                 continue;
@@ -131,6 +139,27 @@ final class Comparison
         }
 
         return new self($baseline, $new, $weakened, $removed, $changed, $stale, $reused, $notes, count($slices->slices));
+    }
+
+    /**
+     * The baseline ID of the same route in the same module under other HTTP methods, when that
+     * entry is gone from this run: a route narrowed from ANY to POST is the same door, not a new one.
+     *
+     * @param array<string, true> $current
+     */
+    private static function sameRouteOtherMethod(Baseline $baseline, EntryPoint $entry, array $current): ?string
+    {
+        if ($entry->httpMethod === null) {
+            return null;
+        }
+        foreach ($baseline->entries as $id => $before) {
+            if (!isset($current[$id]) && $before['type'] === $entry->type && $before['module'] === $entry->module
+                && preg_match('/^[A-Z|]+ (.*)$/', $before['entry'], $m) === 1 && $m[1] === $entry->route) {
+                return $id;
+            }
+        }
+
+        return null;
     }
 
     /**

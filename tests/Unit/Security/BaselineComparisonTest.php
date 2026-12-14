@@ -8,7 +8,10 @@ use Magekwik\FitCheck\Security\AuthLevel;
 use Magekwik\FitCheck\Security\Baseline\Baseline;
 use Magekwik\FitCheck\Security\Baseline\Comparison;
 use Magekwik\FitCheck\Security\EntryPoint;
+use Magekwik\FitCheck\Security\Inventory\Inventory;
 use Magekwik\FitCheck\Security\Origin;
+use Magekwik\FitCheck\Security\Slice\SliceSet;
+use Magekwik\FitCheck\Security\SurfaceMap;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,5 +62,21 @@ final class BaselineComparisonTest extends TestCase
         self::assertSame(['event shop_webhook'], self::blocking([
             self::entry(EntryPoint::OBSERVER, 'event shop_webhook', ['csrf_exempt']),
         ]));
+    }
+
+    /** Found in the held-out benchmark: a fix that narrowed ANY to POST failed the check as a new URL. */
+    public function testARouteNarrowedToPostIsNotNew(): void
+    {
+        $route = static fn(?string $method, array $flags = []): EntryPoint => new EntryPoint(EntryPoint::CONTROLLER, '/shop/cart/add', $method, AuthLevel::ANONYMOUS, 'test', 'Shop_Module', Origin::CUSTOM, 'Shop\Module\Handler', 'execute', null, null, true, null, $flags);
+        $map = static fn(EntryPoint $e): SurfaceMap => new SurfaceMap(new Inventory([], true, true, false, []), [$e], [], []);
+        $slices = new SliceSet([], [], [], 1, 6);
+        $baseline = Baseline::fromRun($map($route('ANY')), $slices, [], [], 1, null, '2026-12-14', 'test');
+
+        $narrowed = Comparison::compare($baseline, $map($route('POST')), $slices, 1);
+        self::assertSame([], $narrowed->blockingEntries());
+        self::assertSame([], $narrowed->removed);
+
+        $flagged = Comparison::compare($baseline, $map($route('POST', ['no_owner_check'])), $slices, 1);
+        self::assertCount(1, $flagged->weakened, 'Flags are still compared with the old entry.');
     }
 }

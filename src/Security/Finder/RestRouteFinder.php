@@ -56,7 +56,12 @@ final class RestRouteFinder implements FinderInterface
                     ['service' => $class, 'declared_in' => $file . ':' . $route->getLineNo(), 'resources' => $resources],
                 );
                 foreach (Xml::all($route, 'parameter') as $parameter) {
-                    if (Xml::attr($parameter, 'force') === 'true' && str_contains($parameter->textContent, '%customer_id%')) {
+                    if (Xml::attr($parameter, 'force') !== 'true') {
+                        continue;
+                    }
+                    $forced = is_array($entry->extra['forced_params'] ?? null) ? $entry->extra['forced_params'] : [];
+                    $entry->extra['forced_params'] = [...$forced, (string) Xml::attr($parameter, 'name')];
+                    if (str_contains($parameter->textContent, '%customer_id%')) {
                         $entry->flag('customer_bound');
                     }
                 }

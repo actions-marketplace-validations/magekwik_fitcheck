@@ -107,7 +107,10 @@ final class StaticFlagger implements FinderInterface
         $configCalls = array_map('strtolower', Json::stringList($rule['config_calls'] ?? null));
         $source = (string) $context->files->read($info->file);
         $finder = new NodeFinder();
-        foreach ($finder->findInstanceOf($method->stmts, Node\Stmt\If_::class) as $if) {
+        foreach ($method->stmts as $index => $if) {
+            if (!$if instanceof Node\Stmt\If_ || !self::doesWorkAfter(array_slice($method->stmts, $index + 1))) {
+                continue;
+            }
             $call = self::positiveCall($if->cond);
             if ($call === null || $evidence === '' || !self::matches($evidence, self::lines($source, $if))) {
                 continue;
@@ -134,6 +137,23 @@ final class StaticFlagger implements FinderInterface
                 return;
             }
         }
+    }
+
+    /**
+     * True when statements after the check do the work. When the whole action sits inside the if,
+     * a setting that is off switches the action off too, not just the check.
+     *
+     * @param array<Node\Stmt> $after
+     */
+    private static function doesWorkAfter(array $after): bool
+    {
+        foreach ($after as $stmt) {
+            if (!$stmt instanceof Node\Stmt\Return_ || ($stmt->expr !== null && !$stmt->expr instanceof Node\Expr\ConstFetch && !$stmt->expr instanceof Node\Scalar)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function unfilteredRead(MapContext $context, EntryPoint $entry, ClassInfo $info): void
@@ -240,11 +260,8 @@ final class StaticFlagger implements FinderInterface
             }
         }
         $source = $this->reached($context, $entry, $info, $rule);
-        $lookup = false;
-        foreach (Json::stringList($rule['lookups'] ?? null) as $pattern) {
-            $lookup = $lookup || self::matches($pattern, $source);
-        }
-        if (!$lookup) {
+        $lookup = $this->requestLookup($rule, $source, $entry);
+        if ($lookup === null) {
             return;
         }
         foreach (Json::stringList($rule['owner_evidence'] ?? null) as $pattern) {
@@ -253,6 +270,63 @@ final class StaticFlagger implements FinderInterface
             }
         }
         $entry->flag('no_owner_check');
+        $entry->extra['owner_lookup'] = $lookup;
+    }
+
+    /**
+     * The first lookup whose ID can come from the caller, as written in the source, or null. An ID
+     * in a variable is skipped when every assignment to it reads the session or the logged-in user,
+     * or when webapi.xml forces it from the token; a lookup that also passes a customer or owner ID
+     * is owner-scoped.
+     *
+     * @param array<string, mixed> $rule
+     */
+    private function requestLookup(array $rule, string $source, EntryPoint $entry): ?string
+    {
+        $safeOrigin = (string) Json::string($rule['safe_origin'] ?? null);
+        $ownerArgument = (string) Json::string($rule['owner_argument'] ?? null);
+        $requestRead = (string) Json::string($rule['request_read'] ?? null);
+        $forced = array_values(array_map('strtolower', array_filter((array) ($entry->extra['forced_params'] ?? []), 'is_string')));
+        foreach (Json::stringList($rule['lookups'] ?? null) as $pattern) {
+            if (preg_match_all('~' . $pattern . '~i', $source, $found, PREG_OFFSET_CAPTURE) === false) {
+                continue;
+            }
+            foreach ($found[0] as [$text, $offset]) {
+                $call = substr($source, (int) $offset, strlen($text) + 160);
+                $call = substr($call, 0, (int) (strpos($call, ';') ?: strlen($call)));
+                if ($ownerArgument !== '' && self::matches($ownerArgument, $call)) {
+                    continue;
+                }
+                if (preg_match('~\(\s*(?:\(int\)\s*)?\$(\w+)\s*[,)]~', $text, $var) === 1
+                    && $this->safeVariable($var[1], $source, $forced, $safeOrigin, $requestRead)) {
+                    continue;
+                }
+
+                return trim((string) preg_replace('/\s+/', ' ', $text));
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<string> $forced
+     */
+    private function safeVariable(string $name, string $source, array $forced, string $safeOrigin, string $requestRead): bool
+    {
+        if (in_array(strtolower($name), $forced, true)) {
+            return true;
+        }
+        if (preg_match_all('~\$' . $name . '\s*=(?!=)\s*([^;]+);~', $source, $assigned) < 1) {
+            return false;
+        }
+        foreach ($assigned[1] as $value) {
+            if (self::matches($requestRead, $value) || !self::matches($safeOrigin, $value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

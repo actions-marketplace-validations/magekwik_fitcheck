@@ -52,6 +52,7 @@ final class StaticFlagsTest extends TestCase
         self::assertSame('flag_bad/security/enable_token', $bad->extra['setting']);
         self::assertNull($bad->extra['setting_default']);
         self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/metrics/index')->flags, 'A default of 1 in etc/config.xml clears it.');
+        self::assertNotContains('auth_off_by_default', self::entry(EntryPoint::CONTROLLER, '/flaggood/hook/receive')->flags, 'The setting switches the whole action off, not just the check.');
     }
 
     public function testAnonymousReadsWithNoVisibilityFilter(): void
@@ -113,5 +114,16 @@ final class StaticFlagsTest extends TestCase
     {
         self::assertSame(['no_owner_check'], self::entry(EntryPoint::CONTROLLER, '/flagbad/order/view')->flags);
         self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/order/view')->flags, 'Comparing the customer ID clears it.');
+    }
+
+    /** From the real-store noise check: IDs from the session, the token or scoped to the customer. */
+    public function testOwnerBoundIdsAreNotFlagged(): void
+    {
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/order/last')->flags, 'The order ID comes from the checkout session.');
+        self::assertSame([], self::entry(EntryPoint::CONTROLLER, '/flaggood/card/select')->flags, 'The lookup also passes the customer ID.');
+        self::assertSame(['customer_bound'], self::entry(EntryPoint::REST, '/rest/V1/flaggood/mine/cards')->flags, 'webapi.xml forces customerId from the token.');
+        $bad = self::entry(EntryPoint::REST, '/rest/V1/flagbad/customers/:customerId/cards');
+        self::assertSame(['no_owner_check'], $bad->flags);
+        self::assertSame('->customerRepository->getById($customerId)', $bad->extra['owner_lookup']);
     }
 }

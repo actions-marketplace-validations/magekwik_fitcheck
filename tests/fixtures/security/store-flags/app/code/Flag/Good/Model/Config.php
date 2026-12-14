@@ -16,6 +16,11 @@ class Config
         return $this->scopeConfig->isSetFlag(self::PATH_TOKEN_ENABLED);
     }
 
+    public function isWebhookEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag('flag_good/webhook/enabled');
+    }
+
     public function getToken(): string
     {
         return (string) $this->scopeConfig->getValue('flag_good/security/token');

@@ -165,16 +165,19 @@
         "guard_evidence": "realpath|assert\\w*(Path|Allowed)\\w*|is(Allowed|Safe|Inside)\\w*Path|normali[sz]e\\w*Path|getRealPath|['\"]\\.\\.['\"]|basename\\("
     },
     "no_owner_check": {
-        "about": "An anonymous or customer entry point that loads an order, cart, customer, address, payment or similar record by an ID held in a plain variable, read from the request, or taken from a request object (not from the session's own quote, order or pairing), with no visible check (two calls deep) that it belongs to the caller or that the request is signed.",
+        "about": "An anonymous or customer entry point that loads an order, cart, customer, address, payment or similar record by an ID held in a plain variable, read from the request, or taken from a request object (not from the session's own quote, order or pairing), with no visible check (two calls deep) that it belongs to the caller or that the request is signed. A variable counts as from the request unless every assignment to it reads the session or the logged-in user (safe_origin) or Magento forces it from the token (webapi.xml force=\"true\"); a lookup that also passes a customer or owner ID (owner_argument) is owner-scoped.",
         "depth": 2,
         "lookups": [
             "->\\w*(order|quote|cart|customer|address|payment|invoice|shipment|creditmemo|pairing|transaction|wishlist|subscription|agreement|vault)\\w*->(get|getById|load|loadByIncrementId|getBy\\w+)\\s*\\(\\s*(\\(int\\)\\s*)?(\\$\\w+\\s*[,)]|\\$this->(getRequest|request)\\b|\\$(?!(quote|cart|order|session|pairing|customer|payment|item|entity|model)\\b)\\w+->get\\w*Id\\(\\))",
             "->(loadByIncrementId|getBy(Order|Quote|Cart|Customer|Pairing|Increment|Transaction|Payment)\\w*)\\s*\\(\\s*(\\(int\\)\\s*)?(\\$\\w+\\s*[,)]|\\$this->(getRequest|request)\\b|\\$(?!(quote|cart|order|session|pairing|customer|payment|item|entity|model)\\b)\\w+->get\\w*Id\\(\\))"
         ],
         "request_read": "->(getParam|getParams|getPostValue|getPost|getContent|getBodyParams)\\s*\\(",
+        "safe_origin": "(session|context|userContext|getUserId\\(|getCustomerId\\(|getQuote\\(\\)|getLastRealOrder|getLastOrderId|getLastQuoteId)",
+        "owner_argument": ",\\s*(\\(int\\)\\s*)?\\$[\\w>-]*(customer|owner|user)\\w*",
         "owner_evidence": [
             "->(isOwned\\w*|belongsTo\\w*|assertOwner\\w*|checkOwner\\w*|canAccess\\w*|isSignatureValid|getProtectCode|getMaskedId|maskedQuoteIdToQuoteId|is\\w*(Key|Signature|Hash|Token)Valid\\w*|validate(Key|Signature|Hash|Token)\\w*)\\s*\\(",
             "QuoteIdMask|hash_equals",
+            "signature\\w*['\"]?\\]?\\s*[,)]",
             "getCustomerId\\(\\)\\s*(!==|!=|===|==)",
             "(!==|!=|===|==)\\s*(\\(int\\)\\s*)?\\$[\\w>-]+->(getCustomerId|getUserId|getId)\\(\\)"
         ]

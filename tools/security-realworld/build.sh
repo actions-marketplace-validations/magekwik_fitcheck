@@ -2,12 +2,14 @@
 # Builds the real-world benchmark stores: for each case in cases.tsv, the vulnerable and the fixed
 # release of an open-source extension under app/code, in WORK/stores/<case>-vuln and -fixed.
 #
-#   tools/security-realworld/build.sh WORK
+#   tools/security-realworld/build.sh WORK [CASES]
 #
+# CASES defaults to cases.tsv (the tuning set); cases-heldout.tsv is the held-out set.
 # Columns of cases.tsv: case, GitHub repo, module folder in the repo, vulnerable tag, fixed tag,
 # advisories. Each repo's licence was checked before it was added (docs/security-benchmark.md).
 set -e
-work=${1:?usage: build.sh WORK}
+work=${1:?usage: build.sh WORK [CASES]}
+cases=${2:-cases.tsv}
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$work/repos" "$work/stores"
 tab=$(printf '\t')
@@ -33,4 +35,4 @@ while IFS="$tab" read -r id repo sub vuln fixed adv; do
     echo '{"content-hash": "fixture", "packages": [], "packages-dev": []}' > "$store/composer.lock"
     echo "$id-$kind: $tag, $name"
   done
-done < "$here/cases.tsv"
+done < "$here/$cases"

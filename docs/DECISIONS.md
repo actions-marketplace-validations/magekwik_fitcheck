@@ -2,6 +2,16 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-14 (FitCheck Security: held-out benchmark and real stores)
+
+- **Kishore's direction: test the static rules on bugs they were not tuned on and on real stores before anything ships.** Held-out set: 19 cases (20 advisories) in open-source extensions, in `tools/security-realworld/cases-heldout.tsv`, scope decided from the advisory text before any run. Real stores: the 9 Magento stores on this machine, offline. Results in `docs/security-benchmark.md`.
+- **The held-out result is recorded as measured: 1 of 18 in-scope advisories caught, 5 listed, 12 missed.** The rules generalise to their own bug classes only. No rule was changed to catch a held-out bug, so the set stays usable for the next rule change; tuning on it would turn it into a second tuning set.
+- **`bin/magekwik-fitcheck` raises a lower `memory_limit` to 1536 MB.** Two real stores (150 or more modules) crashed at 512 MB, with a peak near 700 MB. Composer does the same for the same reason. A limit already set higher, or -1, is left alone.
+- **`no_owner_check` skips IDs bound to the caller.** On real stores every flag that could be read by hand was a false alarm. Skipped now: a variable whose every assignment reads the session or the logged-in user (`safe_origin`), a parameter forced from the token in `webapi.xml` (REST routes now record `extra.forced_params`), a lookup that also passes a customer or owner ID (`owner_argument`), and a signature value passed to a call. The flag now records the call in `extra.owner_lookup`. The tuning set's flags are unchanged.
+- **`auth_off_by_default` needs work after the `if`.** All 12 Braintree webhook flags on real stores were wrong: the whole webhook is inside `if (enabled)`, so a setting that is off switches the action off, not just the check. Only top-level `if` statements followed by work now count.
+- **The gate matches a route whose HTTP methods changed to its baseline entry.** A fix that narrowed ANY to POST failed the upgrade as a new URL open to anyone. Same type, module and URL, and the old entry gone, now means the same door; risky flags and auth are still compared with the old entry.
+- **Paid modules were not read to judge their flags.** Their licences do not allow it, and the rule against sending paid extension code to a model applies to judging flags too. Their counts are reported as unverified.
+
 ## 2026-12-14 (FitCheck Security: static rules, second round)
 
 - **Kishore's direction: close the remaining benchmark gaps without AI.** Four more rules in `data/security/flag-rules.json`, with flagged and guarded fixtures in `tests/fixtures/security/store-flags`: `tls_verify_off`, `forwards_request`, `path_from_url`, `no_owner_check`. All 12 in-scope advisories of the real-world benchmark are now caught by the map, and 11 of 16 bug-introducing pull requests fail `--fail-on-new` with no model call; no upgrade does.

@@ -8,4 +8,9 @@
         <service class="Flag\Good\Api\InfoInterface" method="get"/>
         <resources><resource ref="anonymous"/></resources>
     </route>
+    <route url="/V1/flaggood/mine/cards" method="GET">
+        <service class="Flag\Good\Api\CardsInterface" method="getList"/>
+        <resources><resource ref="self"/></resources>
+        <data><parameter name="customerId" force="true">%customer_id%</parameter></data>
+    </route>
 </routes>
