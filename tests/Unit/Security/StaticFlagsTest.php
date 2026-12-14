@@ -7,6 +7,7 @@ namespace Magekwik\FitCheck\Tests\Unit\Security;
 use Magekwik\FitCheck\Security\AuthLevel;
 use Magekwik\FitCheck\Security\EntryPoint;
 use Magekwik\FitCheck\Security\MapBuilder;
+use Magekwik\FitCheck\Security\Report\MapMarkdown;
 use Magekwik\FitCheck\Security\SurfaceMap;
 use PHPUnit\Framework\TestCase;
 
@@ -125,5 +126,17 @@ final class StaticFlagsTest extends TestCase
         $bad = self::entry(EntryPoint::REST, '/rest/V1/flagbad/customers/:customerId/cards');
         self::assertSame(['no_owner_check'], $bad->flags);
         self::assertSame('->customerRepository->getById($customerId)', $bad->extra['owner_lookup']);
+    }
+
+    /** On real stores these ran to 188 per store and buried the rest, so they sit below the main list. */
+    public function testGetStateChangesAreListedToReviewNotWorthALook(): void
+    {
+        self::$map ??= (new MapBuilder())->build(self::STORE);
+        $markdown = (new MapMarkdown())->render(self::$map);
+        $worth = substr($markdown, (int) strpos($markdown, '### Worth a look'), (int) strpos($markdown, '<details><summary>To review') - (int) strpos($markdown, '### Worth a look'));
+        self::assertStringContainsString('owner check', $worth);
+        self::assertStringNotContainsString('form key', $worth);
+        self::assertStringContainsString('<details><summary>To review: actions that change data on a GET request</summary>', $markdown);
+        self::assertStringContainsString('1 storefront action with no form key check: `GET /flagbad/newsletter/unsubscribe`', $markdown);
     }
 }

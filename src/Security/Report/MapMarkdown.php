@@ -98,6 +98,20 @@ final class MapMarkdown
             $lines[] = '';
         }
 
+        $review = $this->toReview($map);
+        if ($review !== []) {
+            $lines[] = '<details><summary>To review: actions that change data on a GET request</summary>';
+            $lines[] = '';
+            $lines[] = 'Often by design (payment gateway returns, unsubscribe links in emails), sometimes a cross-site request forgery. Check that each one is meant to run from a plain link.';
+            $lines[] = '';
+            foreach ($review as $line) {
+                $lines[] = '- ' . $line;
+            }
+            $lines[] = '';
+            $lines[] = '</details>';
+            $lines[] = '';
+        }
+
         $secondOrder = $map->ofType(EntryPoint::CRON, EntryPoint::CONSUMER);
         $templates = $map->ofType(EntryPoint::TEMPLATE_DIRECTIVE);
         if ($secondOrder !== [] || $templates !== []) {
@@ -149,8 +163,6 @@ final class MapMarkdown
             'missing_admin_resource' => ['admin controller with no ADMIN_RESOURCE (any admin user can call it)', 'admin controllers with no ADMIN_RESOURCE (any admin user can call them)'],
             'isallowed_true' => ['admin controller whose _isAllowed() returns true', 'admin controllers whose _isAllowed() returns true'],
             'auth_off_by_default' => ['entry point whose access check is off by default', 'entry points whose access check is off by default'],
-            'state_change_on_get' => ['action that changes data on a GET request with no form key check (CSRF)', 'actions that change data on a GET request with no form key check (CSRF)'],
-            'admin_state_change_on_get' => ['admin action that changes data on a GET request with no form key check (only the admin secret URL key stops CSRF)', 'admin actions that change data on a GET request with no form key check (only the admin secret URL key stops CSRF)'],
             'unfiltered_read' => ['anonymous read with no visible status, active or store filter', 'anonymous reads with no visible status, active or store filter'],
             'discloses_platform' => ['anonymous API that returns the Magento or module version', 'anonymous APIs that return the Magento or module version'],
             'no_owner_check' => ['entry point that loads a private record by a request ID with no visible owner check', 'entry points that load a private record by a request ID with no visible owner check'],
@@ -176,6 +188,28 @@ final class MapMarkdown
         }
         if ($map->parseErrors !== []) {
             $out[] = sprintf('%d PHP %s did not parse and %s skipped: %s', count($map->parseErrors), count($map->parseErrors) === 1 ? 'file' : 'files', count($map->parseErrors) === 1 ? 'was' : 'were', implode(', ', array_map(static fn(string $f): string => '`' . $f . '`', array_slice($map->parseErrors, 0, 5))));
+        }
+
+        return $out;
+    }
+
+    /**
+     * Lower-priority groups: on real stores these run to dozens or hundreds and are often by design.
+     *
+     * @return list<string>
+     */
+    private function toReview(SurfaceMap $map): array
+    {
+        $out = [];
+        $groups = [
+            'state_change_on_get' => ['storefront action with no form key check', 'storefront actions with no form key check'],
+            'admin_state_change_on_get' => ['admin action with no form key check (the admin secret URL key, on by default, still stops CSRF)', 'admin actions with no form key check (the admin secret URL key, on by default, still stops CSRF)'],
+        ];
+        foreach ($groups as $flag => [$one, $many]) {
+            $entries = $map->flagged($flag);
+            if ($entries !== []) {
+                $out[] = sprintf('%d %s: %s', count($entries), count($entries) === 1 ? $one : $many, self::examples($entries));
+            }
         }
 
         return $out;

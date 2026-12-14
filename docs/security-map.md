@@ -85,6 +85,8 @@ Flags on an entry:
 | `extended` | Core entry point with custom or private plugins attached |
 | `preference_override` | Core handler replaced by a custom or private preference |
 
+In the markdown summary, flagged entries are grouped under **Worth a look**, except `state_change_on_get` and `admin_state_change_on_get`, which sit in a collapsed **To review** list below it: on real stores they ran to dozens (storefront) and up to 188 (admin) per store, many by design (payment gateway returns, unsubscribe links). They are still risky flags for the pull request gate, so a new one fails it.
+
 An entry whose handler cannot be resolved to a class and method is kept with `resolved: false` and the reason. Disabled modules (`0` in `app/etc/config.php`) are listed separately and not mapped. A module missing from `config.php` is mapped, because `setup:upgrade` enables it on the next deploy.
 
 ## Limits
