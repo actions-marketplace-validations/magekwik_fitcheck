@@ -92,16 +92,20 @@ final class ClassInfo
     }
 
     /**
-     * True when the class stops logged-out visitors: it calls authenticate() (the customer session
-     * redirect to login), or has an "if (!...isLoggedIn())" whose body returns, throws or redirects.
-     * Merely calling isLoggedIn() for a branch is not a gate.
+     * True when the class stops logged-out visitors: an "if" on authenticate() (the customer session
+     * redirect to login), or an "if (!...isLoggedIn())" whose body returns, throws or redirects.
+     * Merely calling isLoggedIn() for a branch is not a gate, and neither is authenticate() with its
+     * result ignored: it only sets a redirect and returns false, and the action goes on.
      */
     public function gatesOnCustomerLogin(): bool
     {
-        if ($this->calls('authenticate')) {
-            return true;
-        }
         $finder = new NodeFinder();
+        $isAuthenticate = static fn(Node $n): bool => $n instanceof Node\Expr\MethodCall && $n->name instanceof Node\Identifier && $n->name->toLowerString() === 'authenticate';
+        foreach ($finder->findInstanceOf($this->node, Node\Stmt\If_::class) as $if) {
+            if ($finder->findFirst([$if->cond], $isAuthenticate) !== null) {
+                return true;
+            }
+        }
         foreach ($finder->findInstanceOf($this->node, Node\Stmt\If_::class) as $if) {
             if (!self::isNotLoggedIn($if->cond)) {
                 continue;

@@ -12,6 +12,10 @@ class History implements HttpGetActionInterface
 
     public function execute()
     {
-        $this->session->authenticate();
+        if (!$this->session->authenticate()) {
+            return null;
+        }
+
+        return 'history';
     }
 }

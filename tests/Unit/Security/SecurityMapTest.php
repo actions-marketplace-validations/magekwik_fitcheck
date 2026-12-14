@@ -110,6 +110,8 @@ final class SecurityMapTest extends TestCase
         // Calls isLoggedIn() only to pick a branch: still open to guests.
         self::assertSame(AuthLevel::ANONYMOUS, self::entry(EntryPoint::CONTROLLER, '/blog/subscribe/index')->auth);
         self::assertSame(AuthLevel::CUSTOMER, self::entry(EntryPoint::CONTROLLER, '/safeshop/orders/history', self::GUARDED)->auth);
+        // Found by the AI step in a local test: authenticate() with its result ignored stops nothing.
+        self::assertSame(AuthLevel::ANONYMOUS, self::entry(EntryPoint::CONTROLLER, '/blog/account/orders')->auth);
     }
 
     public function testCustomRoutersAreAnonymousEntryPoints(): void
@@ -231,8 +233,8 @@ final class SecurityMapTest extends TestCase
     public function testCountsAndHeadlineOnTheExposedStore(): void
     {
         $map = self::map(self::EXPOSED);
-        self::assertCount(15, $map->anonymousAudited());
-        self::assertSame(12, $map->counts()[Origin::CUSTOM][AuthLevel::ANONYMOUS]);
+        self::assertCount(16, $map->anonymousAudited());
+        self::assertSame(13, $map->counts()[Origin::CUSTOM][AuthLevel::ANONYMOUS]);
         self::assertSame(3, $map->counts()[Origin::PRIVATE][AuthLevel::ANONYMOUS]);
     }
 }

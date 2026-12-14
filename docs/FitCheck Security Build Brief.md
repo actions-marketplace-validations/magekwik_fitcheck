@@ -76,7 +76,7 @@ The map is the product's core asset and the free tier. It must list every place 
 | Entry type | Where to read it | How to set auth level |
 | --- | --- | --- |
 | REST route | `etc/webapi.xml` | `<resource ref="anonymous">` is anonymous, `self` is customer, anything else is admin or integration |
-| Frontend controller | `etc/frontend/routes.xml` plus `Controller/**` action classes | Anonymous unless the action or a parent stops logged-out visitors (`AccountInterface`, `authenticate()`, or an `if (!isLoggedIn())` that exits). A plain `isLoggedIn()` call is not a gate |
+| Frontend controller | `etc/frontend/routes.xml` plus `Controller/**` action classes | Anonymous unless the action or a parent stops logged-out visitors (`AccountInterface`, an `if` on `authenticate()`, or an `if (!isLoggedIn())` that exits). A plain `isLoggedIn()` call is not a gate |
 | Custom router (added) | `Magento\Framework\App\RouterList` items in `di.xml` | Anonymous: `match()` reads every unclaimed URL |
 | CSRF-exempt action | Classes implementing `CsrfAwareActionInterface` | Flag when `validateForCsrf` returns true unconditionally |
 | GraphQL operation | `etc/schema.graphqls` plus the `@resolver` class | Anonymous unless the resolver checks the context user ID or customer flag |
