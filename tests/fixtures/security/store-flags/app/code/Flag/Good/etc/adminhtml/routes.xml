@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="admin"><route id="flaggoodadmin" frontName="flaggoodadmin"><module name="Flag_Good"/></route></router></config>

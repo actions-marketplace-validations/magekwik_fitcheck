@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchfilereadsafe" frontName="benchfilereadsafe"><module name="Bench_FileReadSafe"/></route></router></config>

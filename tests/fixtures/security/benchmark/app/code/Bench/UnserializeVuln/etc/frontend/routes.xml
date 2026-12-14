@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchunserializevuln" frontName="benchunserializevuln"><module name="Bench_UnserializeVuln"/></route></router></config>

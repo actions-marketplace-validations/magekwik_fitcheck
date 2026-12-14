@@ -17,6 +17,7 @@
         "ext-json": "*",
         "composer/semver": "^3.4",
         "justinrainbow/json-schema": "^6.4",
+        "nikic/php-parser": "^5.4",
         "symfony/console": "^6.4",
         "symfony/yaml": "^6.4"
     },

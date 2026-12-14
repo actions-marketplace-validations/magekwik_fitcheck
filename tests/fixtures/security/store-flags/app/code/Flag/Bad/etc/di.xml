@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config>
+    <preference for="Flag\Bad\Api\ItemRepositoryInterface" type="Flag\Bad\Model\ItemRepository"/>
+    <preference for="Flag\Bad\Api\InfoInterface" type="Flag\Bad\Model\Info"/>
+    <preference for="Flag\Bad\Api\CardsInterface" type="Flag\Bad\Model\Cards"/>
+</config>

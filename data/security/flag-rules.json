@@ -1,0 +1,185 @@
+{
+    "description": "Static flag rules for the security map: no model needed. Each rule adds a flag to an entry point; none removes one. Added after the real-world benchmark of 14 December 2026 (docs/security-benchmark.md). Patterns are PHP regular expressions without delimiters, matched case-insensitively.",
+    "version": 1,
+    "state_change_on_get": {
+        "about": "A controller that accepts GET (or any method) and calls a method that changes data, with no form key check in the class. Magento checks the form key only on POST. Admin controllers get admin_state_change_on_get instead: there the admin secret URL key, on by default, is the remaining guard.",
+        "call_prefixes": [
+            "delete",
+            "remove",
+            "cancel",
+            "save",
+            "update",
+            "truncate",
+            "purge",
+            "clean",
+            "place",
+            "refund",
+            "void",
+            "capture",
+            "setDefault",
+            "reset",
+            "unsubscribe",
+            "subscribe",
+            "approve",
+            "reject"
+        ],
+        "form_key_evidence": "formKey|form_key|FormKey",
+        "ignore_calls": [
+            "saveXML",
+            "saveHTML",
+            "removeHandle",
+            "removeChild",
+            "removeAttribute",
+            "saveToSession",
+            "removeItem"
+        ]
+    },
+    "auth_off_by_default": {
+        "about": "An access check inside an if on a setting, where the setting is off or missing in the module's etc/config.xml defaults.",
+        "check_evidence": "authoriz|token|\\b401\\b|forbidden|not allowed|denied|password|secret|signature|unauthori",
+        "config_calls": [
+            "isSetFlag",
+            "getValue"
+        ]
+    },
+    "unfiltered_read": {
+        "about": "An anonymous read (REST GET on a repository, or a GraphQL query) with no visible filter on status, active, published, visibility or store in the methods it reaches (three calls deep), and no plugin on the service. An array key counts only with a constant value (a number, true, or Class::CONSTANT).",
+        "read_calls": [
+            "getList",
+            "getById",
+            "getByCode",
+            "getByUrlKey",
+            "getByIdentifier",
+            "load",
+            "getCollection"
+        ],
+        "rest_service": "Repository",
+        "evidence": [
+            "->(isActive|getIsActive|isEnabled|getIsEnabled|isPublished|isVisible|canRead\\w*|canView\\w*|add\\w*StoreFilter|addActiveFilter|addEnabledFilter|addVisibilityFilter|addIsActiveFilter|addPublishedFilter|setStoreFilter)\\s*\\(",
+            "->(addFieldToFilter|addAttributeToFilter|addFilter|setFilter|where)\\s*\\(\\s*['\"](main_table\\.)?(status|is_active|active|is_published|published|enabled|visibility|store_id)\\b",
+            "(::(STATUS|IS_ACTIVE|ACTIVE|IS_PUBLISHED|VISIBILITY|STORE_ID|STORE_IDS)|['\"](status|is_active|is_published|visibility|store_id|store_ids)['\"])\\s*=>\\s*(\\d|true\\b|self::|static::|[A-Z]\\w*(\\\\\\w+)*::)"
+        ]
+    },
+    "discloses_platform": {
+        "about": "An anonymous entry point whose handler or its direct dependencies read the Magento version or edition, or module versions.",
+        "class_names": "^Magento\\\\Framework\\\\App\\\\ProductMetadata(Interface)?$|^Magento\\\\Framework\\\\Module\\\\(ModuleListInterface|ResourceInterface|PackageInfo)$",
+        "calls": [
+            "getEdition",
+            "getDbVersion",
+            "getDataVersion"
+        ]
+    },
+    "output_hooks": {
+        "about": "Core methods that build or send the page to the visitor. A custom or private plugin on one runs on every storefront page, on HTML that can hold visitor-supplied text. Checked against magento/framework 103.0.9.",
+        "route": "page output",
+        "targets": [
+            {
+                "class": "Magento\\Framework\\View\\LayoutInterface",
+                "methods": [
+                    "getOutput"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Layout",
+                "methods": [
+                    "getOutput"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\Controller\\ResultInterface",
+                "methods": [
+                    "renderResult"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Result\\Layout",
+                "methods": [
+                    "renderResult"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Result\\Page",
+                "methods": [
+                    "renderResult"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\App\\ResponseInterface",
+                "methods": [
+                    "sendResponse"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\App\\Response\\Http",
+                "methods": [
+                    "sendResponse",
+                    "setBody",
+                    "appendBody"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Element\\AbstractBlock",
+                "methods": [
+                    "toHtml"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\Element\\Template",
+                "methods": [
+                    "toHtml",
+                    "fetchView"
+                ]
+            },
+            {
+                "class": "Magento\\Framework\\View\\TemplateEngine\\Php",
+                "methods": [
+                    "render"
+                ]
+            }
+        ]
+    },
+    "tls_verify_off": {
+        "about": "A path from the entry point (four calls deep) that switches off TLS certificate or host name checks with a literal value. Config-driven values are not flagged.",
+        "depth": 4,
+        "patterns": [
+            "CURLOPT_SSL_VERIFYPEER\\s*,\\s*(false|0)\\b",
+            "CURLOPT_SSL_VERIFYHOST\\s*,\\s*(false|0)\\b",
+            "['\"]verify['\"]\\s*=>\\s*false\\b",
+            "['\"]verify_peer(_name)?['\"]\\s*=>\\s*false\\b"
+        ]
+    },
+    "forwards_request": {
+        "about": "An anonymous controller or REST route that reads the whole request body and, within four calls, sends data to another server, with no signature or secret check on the way: an open relay.",
+        "depth": 4,
+        "whole_request": "->(getPostValue|getParams|getPost|getContent|getBodyParams)\\(\\s*\\)",
+        "outgoing": "->(post|put|write|request|send|sendRequest)\\s*\\(|curl_exec\\s*\\(",
+        "signature_evidence": "hash_hmac|hash_equals|openssl_verify|signature|verifysig|verify(Request|Webhook|Payload)|secret"
+    },
+    "path_from_url": {
+        "about": "An anonymous entry point (six calls deep) that turns a URL or request value into a file path by replacing or prefixing it with a folder, with no check that the result stays inside that folder (path traversal).",
+        "depth": 6,
+        "patterns": [
+            "str_replace\\(\\s*\\$\\w+\\s*,\\s*\\$this->get\\w*(Folder|Dir|Directory|Path)\\w*\\([^)]*\\)\\s*\\.\\s*['\"]/['\"]\\s*,\\s*\\$\\w*(url|path|file|src)\\w*",
+            "\\$this->get\\w*(Folder|Dir|Directory|Path)\\w*\\([^)]*\\)\\s*\\.\\s*['\"]/['\"]\\s*\\.\\s*\\$\\w*(url|path|file|src)\\w*"
+        ],
+        "guard_evidence": "realpath|assert\\w*(Path|Allowed)\\w*|is(Allowed|Safe|Inside)\\w*Path|normali[sz]e\\w*Path|getRealPath|['\"]\\.\\.['\"]|basename\\("
+    },
+    "no_owner_check": {
+        "about": "An anonymous or customer entry point that loads an order, cart, customer, address, payment or similar record by an ID held in a plain variable, read from the request, or taken from a request object (not from the session's own quote, order or pairing), with no visible check (two calls deep) that it belongs to the caller or that the request is signed. A variable counts as from the request unless every assignment to it reads the session or the logged-in user (safe_origin) or Magento forces it from the token (webapi.xml force=\"true\"); a lookup that also passes a customer or owner ID (owner_argument) is owner-scoped.",
+        "depth": 2,
+        "lookups": [
+            "->\\w*(order|quote|cart|customer|address|payment|invoice|shipment|creditmemo|pairing|transaction|wishlist|subscription|agreement|vault)\\w*->(get|getById|load|loadByIncrementId|getBy\\w+)\\s*\\(\\s*(\\(int\\)\\s*)?(\\$\\w+\\s*[,)]|\\$this->(getRequest|request)\\b|\\$(?!(quote|cart|order|session|pairing|customer|payment|item|entity|model)\\b)\\w+->get\\w*Id\\(\\))",
+            "->(loadByIncrementId|getBy(Order|Quote|Cart|Customer|Pairing|Increment|Transaction|Payment)\\w*)\\s*\\(\\s*(\\(int\\)\\s*)?(\\$\\w+\\s*[,)]|\\$this->(getRequest|request)\\b|\\$(?!(quote|cart|order|session|pairing|customer|payment|item|entity|model)\\b)\\w+->get\\w*Id\\(\\))"
+        ],
+        "request_read": "->(getParam|getParams|getPostValue|getPost|getContent|getBodyParams)\\s*\\(",
+        "safe_origin": "(session|context|userContext|getUserId\\(|getCustomerId\\(|getQuote\\(\\)|getLastRealOrder|getLastOrderId|getLastQuoteId)",
+        "owner_argument": ",\\s*(\\(int\\)\\s*)?\\$[\\w>-]*(customer|owner|user)\\w*",
+        "owner_evidence": [
+            "->(isOwned\\w*|belongsTo\\w*|assertOwner\\w*|checkOwner\\w*|canAccess\\w*|isSignatureValid|getProtectCode|getMaskedId|maskedQuoteIdToQuoteId|is\\w*(Key|Signature|Hash|Token)Valid\\w*|validate(Key|Signature|Hash|Token)\\w*)\\s*\\(",
+            "QuoteIdMask|hash_equals",
+            "signature\\w*['\"]?\\]?\\s*[,)]",
+            "getCustomerId\\(\\)\\s*(!==|!=|===|==)",
+            "(!==|!=|===|==)\\s*(\\(int\\)\\s*)?\\$[\\w>-]+->(getCustomerId|getUserId|getId)\\(\\)"
+        ]
+    }
+}

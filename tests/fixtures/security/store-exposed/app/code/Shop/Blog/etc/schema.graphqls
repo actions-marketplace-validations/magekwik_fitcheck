@@ -1,0 +1,16 @@
+# Blog GraphQL
+type Query {
+    blogPost(
+        id: Int! @doc(description: "Post ID. Uses (parentheses) and a colon: inside")
+    ): BlogPost @resolver(class: "Shop\\Blog\\Model\\Resolver\\Post") @doc(description: "A post.")
+    blogDrafts: [BlogPost] @resolver(class: "\\Shop\\Blog\\Model\\Resolver\\Drafts")
+    blogTypeOnly: String
+}
+
+type Mutation {
+    addBlogComment(postId: Int!, text: String!): Boolean @resolver(class: "Shop\\Blog\\Model\\Resolver\\Drafts")
+}
+
+type BlogPost {
+    title: String @resolver(class: "Shop\\Blog\\Model\\Resolver\\Post")
+}

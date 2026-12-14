@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config>
+    <type name="Magento\Framework\View\LayoutInterface">
+        <plugin name="flag_bad_rewrite_images" type="Flag\Bad\Plugin\RewriteImages"/>
+    </type>
+    <type name="Magento\Framework\View\Element\Template">
+        <plugin name="flag_image_files" type="Flag\Bad\Plugin\ImageFiles"/>
+    </type>
+</config>
