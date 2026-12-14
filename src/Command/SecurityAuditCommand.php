@@ -29,7 +29,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'security:audit', description: 'Map, slice and (with a model command) audit custom and private modules for exploitable flaws')]
+#[AsCommand(name: 'security:audit', description: 'Preview: Map, slice and (with a model command) audit custom and private modules for exploitable flaws')]
 final class SecurityAuditCommand extends Command
 {
     private const REPORTERS = ['text', 'markdown', 'json'];
@@ -50,6 +50,8 @@ final class SecurityAuditCommand extends Command
             ->addOption('update-baseline', null, InputOption::VALUE_NONE, 'Write the baseline after the run (to --baseline, or ' . Baseline::DEFAULT_PATH . '), keeping its decisions')
             ->addOption('fail-on-new', null, InputOption::VALUE_NONE, 'Exit 1 when something new needs a decision (needs --baseline)')
             ->setHelp(<<<'HELP'
+                Preview: the rules, flags and output may change in minor releases.
+
                 Stage 1 and 2 (map), stage 3 (slice) and stage 4 (AI audit) of FitCheck Security.
 
                 Stages 1 to 3 run offline and write inventory.json, entrypoints.json and slices.json.

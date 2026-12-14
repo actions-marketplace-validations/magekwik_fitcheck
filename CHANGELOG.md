@@ -7,6 +7,21 @@ flags are the public API.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- `security:map` (preview): every entry point into custom and private modules, with the login it needs and flags for known risky patterns (CSRF off, missing admin ACL, admin URLs that skip the login check, webhooks with no signature check, private records loaded with no owner check, access checks off by default, unfiltered anonymous reads, version disclosure, TLS checks off, open relays, path traversal, PHP files under `pub/media` and `pub/static`). Writes `inventory.json`, `entrypoints.json` and `summary.md`. Rules in `data/security/flag-rules.json`.
+- `security:audit` (preview): follows each entry point to risky calls (`data/security/sinks.json`) and writes `slices.json`. An optional stage sends one slice at a time to a model command you name (`--ai-command` or `FITCHECK_AI_COMMAND`), never the repository; `--offline` turns it off. Writes `findings.json`, `report.md` and `findings.sarif`.
+- Pull request gate for security: `--baseline`, `--update-baseline` and `--fail-on-new` fail a pull request that adds a URL open to anyone, a new risky flag, or a weaker login on an existing entry point. Existing entry points are accepted once in the committed baseline.
+- The CLI raises a PHP `memory_limit` below 1536 MB to 1536 MB, as Composer does: the security map needs about 700 MB on a store with 150 or more modules.
+
+### Known limits
+
+- Preview: rules, flags and output formats may change in minor releases.
+- On 18 disclosed bugs in open-source extensions not used to write any rule, the map caught 1 and listed 5 more as open entry points. See `docs/security-benchmark.md`.
+- A FitCheck upgrade that changes a map rule can make the next pull request report weakened entry points; run `--update-baseline` on the main branch after upgrading.
+
 ## [1.1.3] - 2026-12-08
 
 ### Changed
@@ -89,7 +104,8 @@ flags are the public API.
 - Renovate preset (`presets/renovate/magento.json`) and Dependabot snippet (`presets/dependabot/magento.yml`), linked from MK010.
 - Demo repository builder (`tools/demo-repo.sh`, `docs/demo-repos.md`) and wrapper releases in the release workflow (`tools/set-version.php`).
 
-[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/magekwik/fitcheck/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/magekwik/fitcheck/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/magekwik/fitcheck/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/magekwik/fitcheck/compare/v1.1.0...v1.1.1

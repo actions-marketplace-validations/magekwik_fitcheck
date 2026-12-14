@@ -113,6 +113,15 @@ MK008 is reserved for a planned override diff. Notes about the data and your con
 
 When a finding is wrong for your store, ignore it with a written reason or change its severity in `.magekwik-fitcheck.yml`. See [Configuration](docs/usage.md#configuration).
 
+## Security map and audit (preview)
+
+New in 1.2.0, as a preview: rules, flags and output may change in minor releases.
+
+- `security:map` lists every way into your custom and private modules (controllers, REST, GraphQL, routers, plugins, observers, cron, queue consumers, stray PHP files under `pub/`), the login each one needs, and known risky patterns: CSRF off, a missing admin ACL, a private record loaded with no owner check, TLS checks off, an open relay, path traversal and more.
+- `security:audit` follows each entry point to risky calls. With `--baseline` and `--fail-on-new` it fails a pull request that adds a URL open to anyone or a new risky pattern. An optional stage sends one code path at a time to a model command you choose and run; it is off with `--offline`.
+
+How far to trust it: on 18 disclosed bugs in open-source extensions that no rule was written for, the map caught 1 and listed 5 more as open entry points. It finds the patterns it knows and shows every open door; "no flag" does not mean no bug. Numbers in [docs/security-benchmark.md](docs/security-benchmark.md), usage in [docs/security-map.md](docs/security-map.md).
+
 ## Early field tests: 5 stores, 23 lock changes
 
 Every recent `composer.lock` change from five real Magento stores was replayed through FitCheck, and each finding was checked by hand against Composer and Adobe's own tables.
@@ -126,7 +135,7 @@ Read every run, including what each store was told, in the [field test log](docs
 ## Trust and privacy
 
 - **Open source, MIT licensed.** The matrix data is CC BY 4.0, generated from Adobe's own documentation source and reviewed by a person. Values not yet checked by hand are flagged in every report.
-- **No code leaves your runner.** The only network calls are optional: newer matrix data, Packagist metadata by package name, and your CI platform's own API to post the result. `--offline` turns all of them off.
+- **No code leaves your runner.** The only network calls are optional: newer matrix data, Packagist metadata by package name, and your CI platform's own API to post the result. `--offline` turns all of them off. The one exception is the security audit's optional model stage, which sends code paths only to a command you configure.
 - **Static only.** FitCheck never installs packages, boots Magento or runs code from your repository.
 - **Verifiable releases.** Every release ships a PHAR with a SHA-256 checksum, and multi-arch Docker images built in public CI.
 - **Every decision is written down** in [docs/DECISIONS.md](docs/DECISIONS.md), with dates and sources.
