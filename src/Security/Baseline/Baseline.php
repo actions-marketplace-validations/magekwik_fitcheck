@@ -8,6 +8,7 @@ use Magekwik\FitCheck\Data\DataPaths;
 use Magekwik\FitCheck\Data\SchemaValidator;
 use Magekwik\FitCheck\Security\Audit\Finding;
 use Magekwik\FitCheck\Security\EntryPoint;
+use Magekwik\FitCheck\Security\MapBuilder;
 use Magekwik\FitCheck\Security\Origin;
 use Magekwik\FitCheck\Security\Slice\SliceSet;
 use Magekwik\FitCheck\Security\SurfaceMap;
@@ -47,6 +48,7 @@ final class Baseline
         public readonly ?string $provider,
         public readonly string $created,
         public readonly string $toolVersion,
+        public readonly int $mapRulesVersion = MapBuilder::RULES_VERSION,
     ) {}
 
     /**
@@ -106,6 +108,8 @@ final class Baseline
             Json::string($data['provider'] ?? null),
             (string) Json::string($data['created'] ?? null),
             (string) Json::string($data['tool_version'] ?? null),
+            // Baselines from FitCheck 1.2.0 have no map_rules_version: they were made with rules 1.
+            is_int($data['map_rules_version'] ?? null) ? $data['map_rules_version'] : 1,
         );
     }
 
@@ -204,6 +208,7 @@ final class Baseline
             'tool_version' => $this->toolVersion,
             'provider' => $this->provider,
             'vendor_installed' => $this->vendorInstalled,
+            'map_rules_version' => $this->mapRulesVersion,
             'sink_catalogue_version' => $this->catalogueVersion,
             'prompt_version' => $this->promptVersion,
             'depth' => $this->depth,

@@ -2,6 +2,11 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-14 (FitCheck Security: map rules version in the baseline)
+
+- **The baseline records `map_rules_version` (`MapBuilder::RULES_VERSION`).** Closes the known limit in 1.2.0: a FitCheck upgrade that rates an entry point lower failed the next unrelated pull request. With a different version, such changes are listed in the report and `comparison.json` (`map_rule_changes`) but do not fail; new entry points and new findings still fail. Failing nothing at all after an upgrade was rejected: a pull request that adds a new open URL must still fail on the day the store upgrades FitCheck.
+- **Bump `RULES_VERSION` with any change that can alter an entry point's auth level or flags** (a finder, `flag-rules.json`, the auth patterns). 1 is the rules released in 1.2.0; baselines without the field count as 1, so 1.2.0 baselines keep comparing normally.
+
 ## 2026-12-14 (FitCheck Security: held-out benchmark and real stores)
 
 - **Kishore's direction: test the static rules on bugs they were not tuned on and on real stores before anything ships.** Held-out set: 19 cases (20 advisories) in open-source extensions, in `tools/security-realworld/cases-heldout.tsv`, scope decided from the advisory text before any run. Real stores: the 9 Magento stores on this machine, offline. Results in `docs/security-benchmark.md`.

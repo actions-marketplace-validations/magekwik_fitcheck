@@ -7,6 +7,10 @@ flags are the public API.
 
 ## [Unreleased]
 
+### Changed
+
+- Security baseline: records the map rules version (`map_rules_version`). After a FitCheck upgrade that changes how entry points are rated, existing entry points rated lower are listed but no longer fail an unrelated pull request until the baseline is updated on the main branch. Baselines from 1.2.0 keep working and count as version 1.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

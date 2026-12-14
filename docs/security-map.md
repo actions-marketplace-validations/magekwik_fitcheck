@@ -159,6 +159,8 @@ Everything already in the baseline is listed but does not fail. Changed slices t
 
 **What the baseline holds:** entry point IDs, routes, modules, auth levels and flags; a fingerprint per slice; the AI verdict and finding text (class, file, line, explanation, fix). No source code. It does list the store's weak spots, so keep it in a private repository. It must be made the same way as the pull request runs: if one has `vendor/` installed and the other does not, private modules are not compared and the report says so.
 
+**After upgrading FitCheck.** The baseline records the map rules version it was made with (`map_rules_version`; baselines from 1.2.0 have none and count as version 1). When a newer FitCheck rates an existing entry point lower because its rules changed (a new flag, a login check it no longer trusts), the pull request lists it under "Rated lower by newer map rules" but does not fail on it. New entry points and new findings still fail as usual. Run `--update-baseline` on the main branch after upgrading to compare with the new rules.
+
 Output: `comparison.json` in `--output-dir`, and the comparison at the top of `report.md` (which the Action writes to the job summary). In the Action, pass the flags with `args: --baseline=.fitcheck/security-baseline.json --fail-on-new`; the job fails only when the CLI exits 1.
 
 ## Benchmark

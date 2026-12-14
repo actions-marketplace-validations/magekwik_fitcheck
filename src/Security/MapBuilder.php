@@ -31,6 +31,14 @@ use Magekwik\FitCheck\Support\Json;
  */
 final class MapBuilder
 {
+    /**
+     * Version of the map rules: how entry points are found, rated and flagged (the finders and
+     * data/security/flag-rules.json). Bump it with any change that can alter an entry point's auth
+     * level or flags, so pull requests compared with an older baseline are not failed by the change.
+     * 1 is the rules released in FitCheck 1.2.0.
+     */
+    public const RULES_VERSION = 1;
+
     public function __construct(
         private readonly ?string $dataDir = null,
     ) {}
