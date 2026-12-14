@@ -41,7 +41,7 @@ final class SecurityMapCommandTest extends TestCase
     public function testMarkdownIsTheJobSummary(): void
     {
         $display = $this->map(['--working-dir' => self::EXPOSED, '--reporter' => 'markdown'])->getDisplay();
-        self::assertStringContainsString('**25 entry points in custom and private modules, 15 anonymous.**', $display);
+        self::assertStringContainsString('**26 entry points in custom and private modules, 15 anonymous.**', $display);
         self::assertStringContainsString('1 private module was not mapped because vendor/ is not installed', $display);
         self::assertStringContainsString('| Private (paid or Marketplace), 1 module not mapped | 3 |', $display);
         self::assertStringContainsString('1 webhook-like entry point with no visible signature or secret check', $display);

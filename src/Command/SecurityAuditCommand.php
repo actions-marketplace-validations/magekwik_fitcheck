@@ -68,7 +68,7 @@ final class SecurityAuditCommand extends Command
 
                 then run each pull request against it. Unchanged slices keep their baseline
                 verdict, so only new or changed code goes to the model, and the check fails only
-                on something new: an entry point open to anyone, a weakened one, or a new finding.
+                on something new: a URL open to anyone, a weakened entry point, or a new finding.
 
                   magekwik-fitcheck security:audit -d magento --baseline=.fitcheck/security-baseline.json --fail-on-new
                 HELP);

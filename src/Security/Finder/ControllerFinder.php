@@ -168,8 +168,33 @@ final class ControllerFinder implements FinderInterface
         if ($this->inList('Magento\Framework\App\ActionInterface', $ancestors) && $context->classes->get('Magento\Framework\App\ActionInterface') !== null) {
             return [AuthLevel::UNKNOWN, 'under Controller/Adminhtml but does not extend Magento\Backend\App\AbstractAction, so the admin login check may not run', true];
         }
+        if ($this->hasNoParentClass($context, $class)) {
+            return [AuthLevel::UNKNOWN, 'under Controller/Adminhtml but neither the class nor its parents extend another class, so it is not a Magento\Backend\App\AbstractAction and the admin login check may not run', true];
+        }
 
         return [AuthLevel::ADMIN, 'admin route (adminhtml); parent classes not all in the project files', false];
+    }
+
+    /**
+     * True when the class and every parent are in the project files and the last one extends
+     * nothing: the whole chain is known, so it cannot reach Magento\Backend\App\AbstractAction.
+     * Decidable without vendor/.
+     */
+    private function hasNoParentClass(MapContext $context, ClassInfo $class): bool
+    {
+        $current = $class;
+        for ($depth = 0; $depth < 20; ++$depth) {
+            if ($current->parent === null) {
+                return true;
+            }
+            $next = $context->classes->get($current->parent);
+            if ($next === null) {
+                return false;
+            }
+            $current = $next;
+        }
+
+        return false;
     }
 
     /**

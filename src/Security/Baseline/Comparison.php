@@ -23,6 +23,9 @@ final class Comparison
     /** Flags that make an entry point riskier. Gaining one counts as a weakening. */
     public const RISKY_FLAGS = ['csrf_exempt', 'no_signature_check', 'missing_admin_resource', 'not_backend_action', 'isallowed_true', 'upload_dir_php'];
 
+    /** Entry types that are a URL of their own. A new one open to anyone fails the check. */
+    public const DOORS = [EntryPoint::CONTROLLER, EntryPoint::ROUTER, EntryPoint::REST, EntryPoint::GRAPHQL, EntryPoint::STRAY_SCRIPT];
+
     /** Higher is harder to reach. */
     private const AUTH_RANK = [AuthLevel::ANONYMOUS => 0, AuthLevel::UNKNOWN => 1, AuthLevel::CUSTOMER => 2, AuthLevel::ADMIN => 3];
 
@@ -131,7 +134,7 @@ final class Comparison
     }
 
     /**
-     * New or weakened entry points that fail the check: a new request entry point open to anyone,
+     * New or weakened entry points that fail the check: a new URL (see DOORS) open to anyone,
      * any new entry point with a risky flag, and every weakening. An entry point accepted in the
      * baseline's decisions does not fail it.
      *
@@ -145,7 +148,9 @@ final class Comparison
                 continue;
             }
             $risky = array_values(array_intersect($entry->flags, self::RISKY_FLAGS));
-            $door = !$entry->isSecondOrder() && $entry->type !== EntryPoint::TEMPLATE_DIRECTIVE;
+            // A new URL. Plugins and observers attach to an existing one: they fail the check only
+            // through a risky flag or a finding, as every new slice is still audited.
+            $door = in_array($entry->type, self::DOORS, true);
             if ($door && $entry->auth === AuthLevel::ANONYMOUS) {
                 $out[] = ['entry' => $entry, 'reason' => 'new, and anyone can call it without logging in' . ($risky === [] ? '' : '; ' . EntryPoint::FLAG_TEXT[$risky[0]])];
             } elseif ($risky !== []) {

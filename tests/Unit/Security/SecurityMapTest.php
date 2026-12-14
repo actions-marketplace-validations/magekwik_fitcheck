@@ -151,6 +151,16 @@ final class SecurityMapTest extends TestCase
         self::assertSame([], self::entry(EntryPoint::ADMIN_CONTROLLER, '/admin/acmepay/order/refund')->flags);
     }
 
+    public function testAdminControllersThatExtendNoClassAreNotBackendActions(): void
+    {
+        // Decidable without vendor/: the class extends nothing, so it cannot be a backend action.
+        $preview = self::entry(EntryPoint::ADMIN_CONTROLLER, '/admin/blogadmin/post/preview');
+        self::assertSame(['not_backend_action'], $preview->flags);
+        self::assertSame(AuthLevel::UNKNOWN, $preview->auth);
+        // A parent outside the project files (Magento\Backend\App\Action here) is not judged.
+        self::assertNotContains('not_backend_action', self::entry(EntryPoint::ADMIN_CONTROLLER, '/admin/blogadmin/post/save')->flags);
+    }
+
     public function testPluginsOnAnonymousCoreRoutesInheritTheRouteLevel(): void
     {
         $plugin = self::entry(EntryPoint::PLUGIN, 'POST /newsletter/subscriber/newaction');

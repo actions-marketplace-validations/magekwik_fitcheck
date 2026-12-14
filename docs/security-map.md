@@ -69,7 +69,7 @@ Flags on an entry:
 | `no_signature_check` | Webhook whose class, parents and constructor dependencies show no HMAC, signature or secret check |
 | `missing_admin_resource` | Admin controller with no `ADMIN_RESOURCE` of its own, so any admin user can call it |
 | `isallowed_true` | `_isAllowed()` returns `true` |
-| `not_backend_action` | Under an admin URL but not a backend action, so the admin login check may not run |
+| `not_backend_action` | Under an admin URL but not a backend action, so the admin login check may not run. Found without `vendor/` when the class and its parents extend nothing |
 | `upload_dir_php` | PHP file in `pub/media` or `pub/static` |
 | `customer_bound` | REST route that forces the customer ID from the token |
 | `extended` | Core entry point with custom or private plugins attached |
@@ -127,7 +127,7 @@ Running every slice through a model on every pull request is slow and costly. A 
 
 **What fails the check** (exit 1, only with `--fail-on-new`):
 
-- a new request entry point in a custom or private module that anyone can call without logging in;
+- a new URL (controller, router, REST route, GraphQL operation or stray script) in a custom or private module that anyone can call without logging in. A new plugin or observer adds no URL, so it fails the check only with a risky flag or a finding;
 - a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`);
 - an existing entry point that got weaker: a lower auth level (admin or customer to anyone) or a new risky flag;
 - a new candidate finding.
