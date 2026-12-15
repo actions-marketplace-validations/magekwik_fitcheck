@@ -7,6 +7,8 @@ flags are the public API.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-15
+
 ### Changed
 
 - Security map: a web application committed under `pub/` (WordPress so far) is one entry point with its version, instead of one per PHP file. On a real store a WordPress install made 1,605 of 1,683 entries. PHP files in its upload folder are still listed one by one. Map rules version 2.
@@ -109,7 +111,8 @@ flags are the public API.
 - Renovate preset (`presets/renovate/magento.json`) and Dependabot snippet (`presets/dependabot/magento.yml`), linked from MK010.
 - Demo repository builder (`tools/demo-repo.sh`, `docs/demo-repos.md`) and wrapper releases in the release workflow (`tools/set-version.php`).
 
-[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/magekwik/fitcheck/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/magekwik/fitcheck/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/magekwik/fitcheck/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/magekwik/fitcheck/compare/v1.1.1...v1.1.2
