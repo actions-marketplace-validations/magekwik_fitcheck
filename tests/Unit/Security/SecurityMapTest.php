@@ -198,6 +198,16 @@ final class SecurityMapTest extends TestCase
         self::assertTrue(self::entry(EntryPoint::STRAY_SCRIPT, '/media/catalog/cache.php')->has('upload_dir_php'));
     }
 
+    /** Found on a real store: a WordPress install under pub/ listed as 1,606 separate scripts. */
+    public function testAWebApplicationUnderPubIsOneEntryWithItsVersion(): void
+    {
+        $blog = self::entry(EntryPoint::BUNDLED_APP, '/blog/');
+        self::assertSame(['bundled_app'], $blog->flags);
+        self::assertSame(['app' => 'WordPress', 'version' => '7.1.2', 'php_files' => 4], $blog->extra);
+        self::assertFalse(self::hasEntry(EntryPoint::STRAY_SCRIPT, '/blog/index.php'), 'Its files are not listed one by one.');
+        self::assertTrue(self::entry(EntryPoint::STRAY_SCRIPT, '/blog/wp-content/uploads/2026/12/cache.php')->has('upload_dir_php'), 'PHP in its upload folder still is.');
+    }
+
     public function testCronJobsAndConsumersAreSecondOrderAndKeptOutOfTheHeadline(): void
     {
         $cron = self::entry(EntryPoint::CRON, 'cron shop_blog_digest');
@@ -233,8 +243,8 @@ final class SecurityMapTest extends TestCase
     public function testCountsAndHeadlineOnTheExposedStore(): void
     {
         $map = self::map(self::EXPOSED);
-        self::assertCount(16, $map->anonymousAudited());
-        self::assertSame(13, $map->counts()[Origin::CUSTOM][AuthLevel::ANONYMOUS]);
+        self::assertCount(18, $map->anonymousAudited());
+        self::assertSame(15, $map->counts()[Origin::CUSTOM][AuthLevel::ANONYMOUS]);
         self::assertSame(3, $map->counts()[Origin::PRIVATE][AuthLevel::ANONYMOUS]);
     }
 }

@@ -181,5 +181,16 @@
             "getCustomerId\\(\\)\\s*(!==|!=|===|==)",
             "(!==|!=|===|==)\\s*(\\(int\\)\\s*)?\\$[\\w>-]+->(getCustomerId|getUserId|getId)\\(\\)"
         ]
+    },
+    "bundled_apps": {
+        "about": "Separate web applications committed under pub/ (a blog, a database tool). Reported as one entry with its version instead of one entry per PHP file: each has its own security releases, which FitCheck does not check online. PHP files in an app's upload folders are still listed one by one, because that is where web shells are planted.",
+        "apps": [
+            {
+                "name": "WordPress",
+                "marker": "wp-includes/version.php",
+                "version": "\\$wp_version\\s*=\\s*'([^']+)'",
+                "upload_dirs": ["wp-content/uploads"]
+            }
+        ]
     }
 }
