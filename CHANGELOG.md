@@ -7,6 +7,12 @@ flags are the public API.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-15
+
+### Fixed
+
+- `init` in a repository that Git cannot read where it runs (a git worktree mounted into Docker, whose `.git` points outside the mount) wrote "copied from .env, which Git does not track", even when `.env` was committed, so every stack finding then appeared twice. It now says that it could not tell, in its output and in the config file, and to delete `environments.local` if `.env` is committed. In a normal clone nothing changes: a committed `.env` is still not copied.
+
 ## [1.2.1] - 2026-12-15
 
 ### Changed
@@ -111,7 +117,8 @@ flags are the public API.
 - Renovate preset (`presets/renovate/magento.json`) and Dependabot snippet (`presets/dependabot/magento.yml`), linked from MK010.
 - Demo repository builder (`tools/demo-repo.sh`, `docs/demo-repos.md`) and wrapper releases in the release workflow (`tools/set-version.php`).
 
-[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/magekwik/fitcheck/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/magekwik/fitcheck/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/magekwik/fitcheck/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/magekwik/fitcheck/compare/v1.1.2...v1.1.3

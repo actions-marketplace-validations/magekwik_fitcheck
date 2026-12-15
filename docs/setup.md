@@ -40,7 +40,7 @@ environments:
 ```
 
 - Read from: Warden's `.env` (`PHP_VERSION`, `MYSQL_DISTRIBUTION_VERSION` or `MARIADB_VERSION`, `OPENSEARCH_VERSION`, `ELASTICSEARCH_VERSION`, `REDIS_VERSION`, `VALKEY_VERSION`, `RABBITMQ_VERSION`, `VARNISH_VERSION`, `COMPOSER_VERSION`), `.ddev/config.yaml`, `docker-compose.override.yml` and the other local files listed in [usage](usage.md#where-versions-are-read-from). Other keys, such as tokens and passwords, are never copied.
-- Only files Git cannot see are copied. If your `.env` is committed, CI already reads it, and `init` says so instead of copying it.
+- Only files Git cannot see are copied. If your `.env` is committed, CI already reads it, and `init` says so instead of copying it. When Git cannot read the repository where `init` runs (for example a git worktree mounted into Docker, whose `.git` points outside the mount), `init` cannot tell: it copies the versions and says so in its output and in the file. If your `.env` is committed, delete `environments.local`.
 - Local versions are judged one severity level lower than production, the same as when CI reads the file itself.
 
 **Production versions** are written only when you confirm them. With `-it` (a terminal), `init` asks for each service and offers the value it found, with the file it came from:

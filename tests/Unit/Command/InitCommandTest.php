@@ -81,6 +81,21 @@ final class InitCommandTest extends TestCase
         self::assertSame([], self::environments($dir));
     }
 
+    /** Found setting up a real store from a git worktree in Docker: its .git pointed outside the mount. */
+    public function testARepositoryGitCannotReadSaysItCouldNotTell(): void
+    {
+        $dir = $this->tempDir();
+        file_put_contents($dir . '/.git', "gitdir: /nowhere/.git/worktrees/store\n");
+        file_put_contents($dir . '/.env', self::WARDEN_ENV);
+        $tester = $this->init(['--working-dir' => $dir, '--no-ci' => true]);
+
+        self::assertSame('8.4', self::environments($dir)['local']['php']);
+        $config = (string) file_get_contents($dir . '/.magekwik-fitcheck.yml');
+        self::assertStringNotContainsString('which Git does not track', $config);
+        self::assertStringContainsString('Git could not read this repository when init ran: if .env is committed, delete this block', $config);
+        self::assertStringContainsString('Git could not read this repository, so init could not tell whether .env is committed', preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '');
+    }
+
     public function testAFolderOutsideGitKeepsTheLocalStack(): void
     {
         $dir = $this->tempDir();
