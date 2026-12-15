@@ -7,7 +7,7 @@ Check Magento 2 dependency and stack changes against Adobe's compatibility matri
 Add the following snippet to the script section of your `bitbucket-pipelines.yml` file:
 
 ```yaml
-- pipe: magekwik-hq/fitcheck-pipe:1.2.2
+- pipe: magekwik-hq/fitcheck-pipe:1.3.0
   variables:
     # FAIL_ON: '<string>' # Optional
     # WORKING_DIR: '<string>' # Optional
@@ -36,6 +36,8 @@ In a `pull-requests` pipeline the pipe fetches the destination branch and judges
 
 Results appear as a Code Insights report on the commit, with annotations on the files that need a change. The report is sent through the Pipelines proxy, so no credentials are needed. With `BITBUCKET_ACCESS_TOKEN` the pipe also keeps one comment on the pull request up to date.
 
+The pipe also adds a named line to the pull request's builds, **FitCheck · Compatibility**, with the verdict and counts (for example `Review · Magento Open Source 2.4.9 · 0 errors, 1 warning`), linking to the pipeline step. It is sent through the Pipelines proxy first; if Bitbucket refuses that, the pipe uses `BITBUCKET_ACCESS_TOKEN` when it is set, and otherwise prints one notice. `security:audit` adds **FitCheck · Security** the same way when it runs in Bitbucket Pipelines.
+
 Everything runs inside your pipeline. No code leaves it.
 
 ## Prerequisites
@@ -56,7 +58,7 @@ pipelines:
       - step:
           name: MageKwik FitCheck
           script:
-            - pipe: magekwik-hq/fitcheck-pipe:1.2.2
+            - pipe: magekwik-hq/fitcheck-pipe:1.3.0
 ```
 
 Advanced example, with all variables:
@@ -68,7 +70,7 @@ pipelines:
       - step:
           name: MageKwik FitCheck
           script:
-            - pipe: magekwik-hq/fitcheck-pipe:1.2.2
+            - pipe: magekwik-hq/fitcheck-pipe:1.3.0
               variables:
                 FAIL_ON: 'review'
                 WORKING_DIR: 'src'
@@ -81,7 +83,7 @@ pipelines:
 Until the pipe is listed by Atlassian, use the Docker form, which works for everyone:
 
 ```yaml
-            - pipe: docker://magekwik/fitcheck-pipe:1.2.2
+            - pipe: docker://magekwik/fitcheck-pipe:1.3.0
 ```
 
 ## Support

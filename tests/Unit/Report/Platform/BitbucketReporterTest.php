@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Magekwik\FitCheck\Tests\Unit\Report\Platform;
 
 use Magekwik\FitCheck\Report\Platform\BitbucketReporter;
+use Magekwik\FitCheck\Report\Platform\BitbucketStatus;
 use Magekwik\FitCheck\Report\Platform\PlatformContext;
 use Magekwik\FitCheck\Tests\Http\ReplayHttpClient;
 use Magekwik\FitCheck\Tests\ReportFactory;
@@ -80,6 +81,7 @@ final class BitbucketReporterTest extends TestCase
         $context = $this->publish('os-2.4.7-bad-mariadb', self::env(['BITBUCKET_PIPE_STORAGE_DIR' => '/opt/atlassian/pipelines/agent/build/.bitbucket/pipelines/generated/pipeline/pipes']), $http);
         $http->assertDone();
         self::assertStringContainsString('the Pipelines proxy did not answer', $context->notices[0]);
+        self::assertStringContainsString('Could not add "FitCheck · Compatibility" to the pull request\'s builds (no answer). Add a repository access token', $context->notices[1]);
     }
 
     public function testNoTokenNoComment(): void
@@ -87,6 +89,7 @@ final class BitbucketReporterTest extends TestCase
         $http = new ReplayHttpClient([
             ['request' => ['method' => 'PUT', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck'], 'response' => ['status' => 200, 'body' => '{}']],
             ['request' => ['method' => 'POST', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck/annotations'], 'response' => ['status' => 200, 'body' => '[]']],
+            ['request' => ['method' => 'POST', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build'], 'response' => ['status' => 201, 'body' => '{}']],
         ]);
         $this->publish('os-2.4.7-bad-mariadb', self::env(['BITBUCKET_PR_ID' => '9']), $http);
         $http->assertDone();
@@ -97,10 +100,25 @@ final class BitbucketReporterTest extends TestCase
         $http = new ReplayHttpClient([
             ['request' => ['method' => 'PUT', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck'], 'response' => ['status' => 200, 'body' => '{}']],
             ['request' => ['method' => 'POST', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck/annotations'], 'response' => ['status' => 200, 'body' => '[]']],
+            ['request' => ['method' => 'POST', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build'], 'response' => ['status' => 201, 'body' => '{}']],
             ['request' => ['method' => 'GET', 'url' => 'https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments?pagelen=100'], 'response' => ['status' => 200, 'body' => ['values' => [], 'next' => 'https://evil.example/steal']]],
             ['request' => ['method' => 'POST', 'url' => 'https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments'], 'response' => ['status' => 201, 'body' => ['id' => 1]]],
         ]);
         $this->publish('os-2.4.7-bad-mariadb', self::env(['BITBUCKET_PR_ID' => '9', 'BITBUCKET_ACCESS_TOKEN' => self::TOKEN]), $http);
         $http->assertDone();
+    }
+
+    /** Like other CI services: a named line in the builds panel. Proxy first; the token only when Bitbucket refuses the proxy. */
+    public function testNamedBuildLineFallsBackToTheTokenWhenTheProxyIsRefused(): void
+    {
+        $http = new ReplayHttpClient([
+            ['request' => ['method' => 'POST', 'url' => 'http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build', 'proxy' => 'http://localhost:29418'], 'response' => ['status' => 403, 'body' => '{}']],
+            ['request' => ['method' => 'POST', 'url' => 'https://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build', 'headers' => ['Authorization' => 'Bearer ' . self::TOKEN], 'body_contains' => ['"state":"SUCCESSFUL"', '"refname":"feature/x"', '"name":"FitCheck · Security"', '/pipelines/results/12/steps/%7Bstep%7D']], 'response' => ['status' => 201, 'body' => '{}']],
+        ]);
+        $context = new PlatformContext(self::env(['BITBUCKET_ACCESS_TOKEN' => self::TOKEN, 'BITBUCKET_BRANCH' => 'feature/x', 'BITBUCKET_STEP_UUID' => '{step}']), $http, '.');
+        BitbucketStatus::post($context, 'fitcheck-security', 'FitCheck · Security', true, 'Passed · 0 new items need a decision');
+        $http->assertDone();
+        self::assertSame([], $context->notices);
+        self::assertArrayNotHasKey('Authorization', $http->sent[0]['headers'], 'the proxy adds credentials; the token is never sent to it');
     }
 }

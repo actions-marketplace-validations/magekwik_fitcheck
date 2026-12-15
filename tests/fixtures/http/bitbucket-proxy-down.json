@@ -3,6 +3,10 @@
     {
       "request": {"method": "PUT", "url": "http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck", "proxy": "http://host.docker.internal:29418"},
       "response": {"status": 0, "body": ""}
+    },
+    {
+      "request": {"method": "POST", "url": "http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build", "proxy": "http://host.docker.internal:29418"},
+      "response": {"status": 0, "body": ""}
     }
   ]
 }

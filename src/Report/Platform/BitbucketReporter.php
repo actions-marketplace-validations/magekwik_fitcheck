@@ -11,6 +11,7 @@ use Magekwik\FitCheck\Report\Report;
 use Magekwik\FitCheck\Report\TextReporter;
 use Magekwik\FitCheck\Support\Json;
 use Magekwik\FitCheck\Verdict\Verdict;
+use Magekwik\FitCheck\Verdict\VerdictEngine;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -18,6 +19,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * - no-token path: text report in the log, and a Code Insights report with annotations on the commit,
  *   sent through the Pipelines auth proxy (no credentials; http://api.bitbucket.org through
  *   localhost:29418 from a step, host.docker.internal:29418 from inside a pipe);
+ * - a named line in the pull request's builds panel (BitbucketStatus), proxy first, then the token;
  * - comment path: one sticky pull request comment with BITBUCKET_ACCESS_TOKEN (pullrequest:write).
  */
 final class BitbucketReporter implements PlatformReporter
@@ -39,6 +41,13 @@ final class BitbucketReporter implements PlatformReporter
     {
         $output->write((new TextReporter())->render($report, $output->isDecorated()), false, $output->isDecorated() ? OutputInterface::OUTPUT_NORMAL : OutputInterface::OUTPUT_RAW);
         $this->insights($report, $context);
+        BitbucketStatus::post(
+            $context,
+            self::REPORT_ID,
+            'FitCheck · Compatibility',
+            (new VerdictEngine())->exitCode($report->verdict, $context->failOn) === 0,
+            sprintf('%s · %s', Verdict::label($report->verdict), $report->summaryParts()),
+        );
         $this->comment($report, $context);
     }
 
