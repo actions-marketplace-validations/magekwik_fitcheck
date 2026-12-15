@@ -7,6 +7,48 @@ flags are the public API.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-15
+
+### Fixed
+
+- Bitbucket: the **FitCheck · Compatibility** and **FitCheck · Security** lines in the pull request's builds need `BITBUCKET_ACCESS_TOKEN`. The Pipelines proxy answers them with HTTP 502, so FitCheck no longer tries it; without the token each step prints one notice saying what to add, and the check runs as before. A refused token (401, 403, 404) gets a notice naming the permissions it needs.
+- `init` on Bitbucket writes `BITBUCKET_ACCESS_TOKEN: $FITCHECK_ACCESS_TOKEN` as an active line, so adding the secured variable is the only step left. An unset variable is ignored.
+- Notices start with "FitCheck:" instead of "MageKwik FitCheck:".
+
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- Bitbucket: named lines in the pull request's builds panel, like other CI services post: **FitCheck · Compatibility** with the verdict and counts, and **FitCheck · Security** from `security:audit` (for example `Passed · 0 new items need a decision · 19 paths unchanged`), each linking to its pipeline step. Sent through the Pipelines proxy, with `BITBUCKET_ACCESS_TOKEN` as the fallback; a failure is one notice and never changes the exit code.
+
+## [1.2.2] - 2026-12-15
+
+### Fixed
+
+- `init` in a repository that Git cannot read where it runs (a git worktree mounted into Docker, whose `.git` points outside the mount) wrote "copied from .env, which Git does not track", even when `.env` was committed, so every stack finding then appeared twice. It now says that it could not tell, in its output and in the config file, and to delete `environments.local` if `.env` is committed. In a normal clone nothing changes: a committed `.env` is still not copied.
+
+## [1.2.1] - 2026-12-15
+
+### Changed
+
+- Security map: a web application committed under `pub/` (WordPress so far) is one entry point with its version, instead of one per PHP file. On a real store a WordPress install made 1,605 of 1,683 entries. PHP files in its upload folder are still listed one by one. Map rules version 2.
+- Security baseline: records the map rules version (`map_rules_version`). After a FitCheck upgrade that changes how entry points are rated, existing entry points rated lower are listed but no longer fail an unrelated pull request until the baseline is updated on the main branch. Baselines from 1.2.0 keep working and count as version 1.
+
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- `security:map` (preview): every entry point into custom and private modules, with the login it needs and flags for known risky patterns (CSRF off, missing admin ACL, admin URLs that skip the login check, webhooks with no signature check, private records loaded with no owner check, access checks off by default, unfiltered anonymous reads, version disclosure, TLS checks off, open relays, path traversal, PHP files under `pub/media` and `pub/static`). Writes `inventory.json`, `entrypoints.json` and `summary.md`. Rules in `data/security/flag-rules.json`.
+- `security:audit` (preview): follows each entry point to risky calls (`data/security/sinks.json`) and writes `slices.json`. An optional stage sends one slice at a time to a model command you name (`--ai-command` or `FITCHECK_AI_COMMAND`), never the repository; `--offline` turns it off. Writes `findings.json`, `report.md` and `findings.sarif`.
+- Pull request gate for security: `--baseline`, `--update-baseline` and `--fail-on-new` fail a pull request that adds a URL open to anyone, a new risky flag, or a weaker login on an existing entry point. Existing entry points are accepted once in the committed baseline.
+- The CLI raises a PHP `memory_limit` below 1536 MB to 1536 MB, as Composer does: the security map needs about 700 MB on a store with 150 or more modules.
+
+### Known limits
+
+- Preview: rules, flags and output formats may change in minor releases.
+- On 18 disclosed bugs in open-source extensions not used to write any rule, the map caught 1 and listed 5 more as open entry points. See `docs/security-benchmark.md`.
+- A FitCheck upgrade that changes a map rule can make the next pull request report weakened entry points; run `--update-baseline` on the main branch after upgrading.
+
 ## [1.1.3] - 2026-12-08
 
 ### Changed
@@ -89,7 +131,12 @@ flags are the public API.
 - Renovate preset (`presets/renovate/magento.json`) and Dependabot snippet (`presets/dependabot/magento.yml`), linked from MK010.
 - Demo repository builder (`tools/demo-repo.sh`, `docs/demo-repos.md`) and wrapper releases in the release workflow (`tools/set-version.php`).
 
-[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/magekwik/fitcheck/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/magekwik/fitcheck/compare/v1.2.2...v1.3.0
+[1.2.2]: https://github.com/magekwik/fitcheck/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/magekwik/fitcheck/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/magekwik/fitcheck/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/magekwik/fitcheck/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/magekwik/fitcheck/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/magekwik/fitcheck/compare/v1.1.0...v1.1.1

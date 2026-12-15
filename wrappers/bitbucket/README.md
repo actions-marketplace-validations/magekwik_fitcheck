@@ -7,7 +7,7 @@ Check Magento 2 dependency and stack changes against Adobe's compatibility matri
 Add the following snippet to the script section of your `bitbucket-pipelines.yml` file:
 
 ```yaml
-- pipe: magekwik-hq/fitcheck-pipe:1.1.3
+- pipe: magekwik-hq/fitcheck-pipe:1.3.1
   variables:
     # FAIL_ON: '<string>' # Optional
     # WORKING_DIR: '<string>' # Optional
@@ -25,7 +25,7 @@ Add the following snippet to the script section of your `bitbucket-pipelines.yml
 | WORKING_DIR | The Magento project directory inside the repository. Default: `.`. |
 | COMMAND | `check` compares the pull request with its destination branch (and scans outside a pull request); `scan` reports the repository as it stands. Default: `check`. |
 | EXTRA_ARGS | Extra flags, for example `--strict --advisories`. Default: none. |
-| BITBUCKET_ACCESS_TOKEN | A repository access token with the `pullrequest:write` scope, to post one sticky pull request comment. Default: none (Code Insights only). |
+| BITBUCKET_ACCESS_TOKEN | A repository access token with Repositories: Read and Pull requests: Write, for the **FitCheck · Compatibility** line in the pull request's builds and one sticky pull request comment. Default: none (Code Insights only). |
 | DEBUG | Turn on extra output. Default: `false`. |
 
 ## Details
@@ -36,12 +36,14 @@ In a `pull-requests` pipeline the pipe fetches the destination branch and judges
 
 Results appear as a Code Insights report on the commit, with annotations on the files that need a change. The report is sent through the Pipelines proxy, so no credentials are needed. With `BITBUCKET_ACCESS_TOKEN` the pipe also keeps one comment on the pull request up to date.
 
+With `BITBUCKET_ACCESS_TOKEN` the pipe also adds a named line to the pull request's builds, **FitCheck · Compatibility**, with the verdict and counts (for example `Review · Magento Open Source 2.4.9 · 0 errors, 1 warning`), linking to the pipeline step. `security:audit` adds **FitCheck · Security** the same way when it runs in Bitbucket Pipelines with the token set (`BITBUCKET_ACCESS_TOKEN="$FITCHECK_ACCESS_TOKEN" magekwik-fitcheck security:audit ...`). The Pipelines proxy does not accept these lines, so without the token each step prints one notice; the check itself runs and passes or fails the same.
+
 Everything runs inside your pipeline. No code leaves it.
 
 ## Prerequisites
 
 - A Magento 2 repository with `composer.lock` committed.
-- For the pull request comment only: a repository access token with the `pullrequest:write` scope, stored as a secured repository variable.
+- For the builds line and the pull request comment: a repository access token with Repositories: Read and Pull requests: Write, stored as the secured repository variable `FITCHECK_ACCESS_TOKEN`. An unset variable is ignored.
 
 Fastest setup: from the repository root, `docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/app" ghcr.io/magekwik/fitcheck:1 init` adds this step to `bitbucket-pipelines.yml` and writes the config your store needs. See [docs/setup.md](https://github.com/magekwik/fitcheck/blob/main/docs/setup.md).
 
@@ -56,7 +58,7 @@ pipelines:
       - step:
           name: MageKwik FitCheck
           script:
-            - pipe: magekwik-hq/fitcheck-pipe:1.1.3
+            - pipe: magekwik-hq/fitcheck-pipe:1.3.1
 ```
 
 Advanced example, with all variables:
@@ -68,7 +70,7 @@ pipelines:
       - step:
           name: MageKwik FitCheck
           script:
-            - pipe: magekwik-hq/fitcheck-pipe:1.1.3
+            - pipe: magekwik-hq/fitcheck-pipe:1.3.1
               variables:
                 FAIL_ON: 'review'
                 WORKING_DIR: 'src'
@@ -81,7 +83,7 @@ pipelines:
 Until the pipe is listed by Atlassian, use the Docker form, which works for everyone:
 
 ```yaml
-            - pipe: docker://magekwik/fitcheck-pipe:1.1.3
+            - pipe: docker://magekwik/fitcheck-pipe:1.3.1
 ```
 
 ## Support

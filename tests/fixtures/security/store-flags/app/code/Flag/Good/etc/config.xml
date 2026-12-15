@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config>
+    <default>
+        <flag_good>
+            <security><enable_token>1</enable_token></security>
+            <webhook><enabled>0</enabled></webhook>
+        </flag_good>
+    </default>
+</config>

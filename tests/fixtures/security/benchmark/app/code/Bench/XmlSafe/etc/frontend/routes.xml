@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchxmlsafe" frontName="benchxmlsafe"><module name="Bench_XmlSafe"/></route></router></config>

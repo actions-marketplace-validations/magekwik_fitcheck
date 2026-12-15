@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config>
+    <type name="Magento\Framework\View\Element\Template">
+        <plugin name="flag_image_files" type="Flag\Good\Plugin\ImageFiles"/>
+    </type>
+</config>

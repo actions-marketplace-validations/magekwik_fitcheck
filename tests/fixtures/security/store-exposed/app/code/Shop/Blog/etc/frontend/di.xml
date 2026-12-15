@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <type name="Magento\Newsletter\Controller\Subscriber\NewAction">
+        <plugin name="shop_blog_newsletter" type="Shop\Blog\Plugin\NewsletterPlugin"/>
+    </type>
+    <type name="Magento\Catalog\Model\Product">
+        <plugin name="shop_blog_product" type="Shop\Blog\Plugin\NewsletterPlugin"/>
+    </type>
+    <type name="Magento\Framework\App\RouterList">
+        <arguments>
+            <argument name="routerList" xsi:type="array">
+                <item name="shop_blog" xsi:type="array">
+                    <item name="class" xsi:type="string">Shop\Blog\Controller\Router</item>
+                    <item name="disable" xsi:type="boolean">false</item>
+                    <item name="sortOrder" xsi:type="string">22</item>
+                </item>
+                <item name="shop_blog_off" xsi:type="array">
+                    <item name="class" xsi:type="string">Shop\Blog\Controller\Router</item>
+                    <item name="disable" xsi:type="boolean">true</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+</config>

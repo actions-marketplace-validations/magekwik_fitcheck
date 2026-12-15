@@ -101,17 +101,25 @@ final class InitCommand extends Command
         } catch (GitException) {
             $visible = null; // no git binary: treat every file as one CI cannot see
         }
+        // A repository Git cannot read here (a worktree whose .git points outside a Docker mount, a
+        // missing git binary): init cannot tell whether .env is committed. It still copies the local
+        // stack, and says so, because a committed .env would then be read twice.
+        $unknown = $visible === null && file_exists(Platform::repoRoot($dir) . '/.git');
         $local = self::hiddenLocal($facts, $visible);
         $production = self::canAsk($input) ? $this->ask($input, $output, $facts, $local) : [];
         if ($write) {
-            file_put_contents($file, $this->content($production, $local, $facts));
+            file_put_contents($file, $this->content($production, $local, $facts, $unknown));
         }
         $parts = [];
         if ($production !== []) {
             $parts[] = 'production: ' . self::describe($production);
         }
         if ($local !== []) {
-            $parts[] = sprintf('local stack from %s: %s', implode(', ', array_unique(array_column($local, 'file'))), self::describe(array_column($local, 'version', 'service')));
+            $files = implode(', ', array_unique(array_column($local, 'file')));
+            $parts[] = sprintf('local stack from %s: %s', $files, self::describe(array_column($local, 'version', 'service')));
+            if ($unknown) {
+                $parts[] = sprintf('Git could not read this repository, so init could not tell whether %s is committed: if it is, delete environments.local (CI reads %s itself)', $files, $files);
+            }
         }
 
         if ($parts === []) {
@@ -220,7 +228,7 @@ final class InitCommand extends Command
      * @param array<string, array{service: string, version: string, file: string}> $local
      * @param list<StackFact> $facts
      */
-    private function content(array $production, array $local, array $facts): string
+    private function content(array $production, array $local, array $facts, bool $gitUnknown = false): string
     {
         $lines = [
             '# MageKwik FitCheck configuration, written by magekwik-fitcheck init. All keys are optional.',
@@ -265,7 +273,9 @@ final class InitCommand extends Command
         }
         if ($local !== []) {
             $files = implode(', ', array_unique(array_column($local, 'file')));
-            $lines[] = sprintf('  # Your local stack, copied from %s, which Git does not track, so CI cannot read it.', $files);
+            $lines[] = $gitUnknown
+                ? sprintf('  # Your local stack, copied from %s. Git could not read this repository when init ran: if %s is committed, delete this block, as CI reads it already.', $files, $files)
+                : sprintf('  # Your local stack, copied from %s, which Git does not track, so CI cannot read it.', $files);
             $lines[] = '  # Judged one severity level lower than production. Run init --force again after changing it.';
             $lines[] = '  local:';
             foreach ($local as $service => $fact) {

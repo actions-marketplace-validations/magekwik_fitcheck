@@ -59,6 +59,22 @@ Storylines for ads and short videos, one per real store in `docs/field-tests.md`
 
 **Before using it:** this is a client's store. Do not name or show the client, its repository or its commit messages; record on a public replay (any fixture with a `composer.json` change and the old lock). Ask the client before saying "a client store" in public copy, or say "a real Magento store".
 
+## 6. The doors nobody counted (thingstoall, FitCheck Security map)
+
+**Length:** 30 to 40 seconds. **Source:** `security:map` on thingstoall, 2026-12-09 (`docs/FitCheck Security Build Brief.md`, review section).
+
+**What really happened:** one small Hyvä store. The map found 115 places a logged-out visitor reaches custom or private module code (20 in the store's own modules, 95 in paid and Marketplace ones), 7 actions with the CSRF check switched off (2 in MageKwik's own modules), and 2 admin URLs in Marketplace payment modules whose class skips Magento's admin login check. No flaw is confirmed: these are doors, not break-ins.
+
+| # | Time | On screen | Caption / voice-over |
+|---|---|---|---|
+| 1 | 0 to 5 s | A storefront, then the `app/code` and `vendor/` folders | "Public scanners see the core. Who reads the rest?" |
+| 2 | 5 to 14 s | The job summary table: 115 anonymous entry points | "One small store: 115 doors anyone can open without logging in." |
+| 3 | 14 to 24 s | The "Worth a look" list: CSRF off, admin URL with no login check | "Some of them skip checks you assumed were there." |
+| 4 | 24 to 32 s | The fix in our own module: CSRF back on | "We started with our own code." |
+| 5 | 32 to 38 s | Install snippet, logo | "FitCheck Security map. Free, in your CI, nothing leaves the runner." |
+
+**Claims to keep true:** say "doors" or "entry points", never "vulnerabilities". The admin-URL finding says the login check "may not run"; do not claim it is exploitable. Do not show or name the vendor modules or file paths: they are paid code inside a private repo. Step 4 only once the two CSRF-exempt MageKwik actions are actually reviewed and changed. Settle the employer-contract question in the brief's risks before publishing.
+
 ## Not used for a story
 
 - **Field test 3 (d89 demo):** six routine module updates, nothing introduced. Good for a "stays quiet" line in a longer cut, not a story on its own.

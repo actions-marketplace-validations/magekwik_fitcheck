@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Magekwik\FitCheck\Report\Platform;
 
 use Magekwik\FitCheck\Http\HttpClient;
+use Magekwik\FitCheck\Verdict\Verdict;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -24,6 +25,7 @@ final class PlatformContext
         public readonly HttpClient $http,
         public readonly string $workingDir,
         private readonly ?OutputInterface $noticeOutput = null,
+        public readonly string $failOn = Verdict::FAIL_ON_BLOCKED,
     ) {}
 
     public function env(string $name): ?string
@@ -42,7 +44,7 @@ final class PlatformContext
             }
         }
         $this->notices[] = $message;
-        $this->noticeOutput?->writeln('MageKwik FitCheck: ' . $message, OutputInterface::OUTPUT_RAW);
+        $this->noticeOutput?->writeln('FitCheck: ' . $message, OutputInterface::OUTPUT_RAW);
     }
 
     /**

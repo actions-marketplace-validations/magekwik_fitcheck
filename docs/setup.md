@@ -40,7 +40,7 @@ environments:
 ```
 
 - Read from: Warden's `.env` (`PHP_VERSION`, `MYSQL_DISTRIBUTION_VERSION` or `MARIADB_VERSION`, `OPENSEARCH_VERSION`, `ELASTICSEARCH_VERSION`, `REDIS_VERSION`, `VALKEY_VERSION`, `RABBITMQ_VERSION`, `VARNISH_VERSION`, `COMPOSER_VERSION`), `.ddev/config.yaml`, `docker-compose.override.yml` and the other local files listed in [usage](usage.md#where-versions-are-read-from). Other keys, such as tokens and passwords, are never copied.
-- Only files Git cannot see are copied. If your `.env` is committed, CI already reads it, and `init` says so instead of copying it.
+- Only files Git cannot see are copied. If your `.env` is committed, CI already reads it, and `init` says so instead of copying it. When Git cannot read the repository where `init` runs (for example a git worktree mounted into Docker, whose `.git` points outside the mount), `init` cannot tell: it copies the versions and says so in its output and in the file. If your `.env` is committed, delete `environments.local`.
 - Local versions are judged one severity level lower than production, the same as when CI reads the file itself.
 
 **Production versions** are written only when you confirm them. With `-it` (a terminal), `init` asks for each service and offers the value it found, with the file it came from:
@@ -90,7 +90,7 @@ If the store uses Dependabot, it prints the link to the ignore rules to copy ([p
 The first pull request shows the result: a check, and on GitHub one comment. For a comment on the other platforms, add one variable:
 
 - **GitLab:** an access token with the `api` scope as the masked CI/CD variable `MAGEKWIK_GITLAB_TOKEN`. Leave Protected unticked: merge request branches are not protected. On GitLab.com Free, use a personal access token.
-- **Bitbucket:** a repository access token with Pull requests: Write as the secured repository variable `FITCHECK_ACCESS_TOKEN`, then uncomment the `BITBUCKET_ACCESS_TOKEN` line `init` wrote.
+- **Bitbucket:** a repository access token with Repositories: Read and Pull requests: Write as the secured repository variable `FITCHECK_ACCESS_TOKEN`. The step `init` wrote already passes it, so the pull request's builds get a **FitCheck · Compatibility** line and one comment. Until the variable exists the step runs without them.
 
 Run `init` again at any time. It keeps what is set up, adds what is missing, and changes nothing else. After you change your local stack, run `init --force` to refresh the config (this also replaces any edits you made to it).
 

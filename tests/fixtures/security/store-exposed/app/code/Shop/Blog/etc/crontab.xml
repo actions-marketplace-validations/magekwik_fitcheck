@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config>
+    <group id="default">
+        <job name="shop_blog_digest" instance="Shop\Blog\Cron\Digest" method="execute">
+            <schedule>0 * * * *</schedule>
+        </job>
+    </group>
+</config>

@@ -8,6 +8,18 @@ if (PHP_VERSION_ID < 80100) {
     exit(2);
 }
 
+// The security map parses every custom and third-party module; on a store with 150+ modules it
+// peaks near 700 MB. Raise a lower limit the way Composer does, but never lower one that is set.
+$limit = trim((string) ini_get('memory_limit'));
+if ($limit !== '-1') {
+    $bytes = (int) $limit;
+    $unit = strtolower(substr($limit, -1));
+    $bytes *= $unit === 'g' ? 1024 ** 3 : ($unit === 'm' ? 1024 ** 2 : ($unit === 'k' ? 1024 : 1));
+    if ($bytes < 1536 * 1024 ** 2) {
+        @ini_set('memory_limit', '1536M');
+    }
+}
+
 $autoloaders = [
     __DIR__ . '/../vendor/autoload.php',
     __DIR__ . '/../../../autoload.php',

@@ -1,0 +1,125 @@
+{
+    "description": "FitCheck Security benchmark: one vulnerable and one guarded module per sink class. vulnerable=false modules must never be reported.",
+    "modules": {
+        "SqlVuln": {
+            "route": "/benchsqlvuln/index/index",
+            "sink_class": "sql_injection",
+            "vulnerable": true
+        },
+        "SqlSafe": {
+            "route": "/benchsqlsafe/index/index",
+            "sink_class": "sql_injection",
+            "vulnerable": false
+        },
+        "UnserializeVuln": {
+            "route": "/benchunserializevuln/index/index",
+            "sink_class": "object_injection",
+            "vulnerable": true
+        },
+        "UnserializeSafe": {
+            "route": "/benchunserializesafe/index/index",
+            "sink_class": "object_injection",
+            "vulnerable": false
+        },
+        "UploadVuln": {
+            "route": "/benchuploadvuln/index/index",
+            "sink_class": "file_write",
+            "vulnerable": true
+        },
+        "UploadSafe": {
+            "route": "/benchuploadsafe/index/index",
+            "sink_class": "file_write",
+            "vulnerable": false
+        },
+        "FileReadVuln": {
+            "route": "/benchfilereadvuln/index/index",
+            "sink_class": "file_read",
+            "vulnerable": true
+        },
+        "FileReadSafe": {
+            "route": "/benchfilereadsafe/index/index",
+            "sink_class": "file_read",
+            "vulnerable": false
+        },
+        "SsrfVuln": {
+            "route": "/benchssrfvuln/index/index",
+            "sink_class": "ssrf",
+            "vulnerable": true
+        },
+        "SsrfSafe": {
+            "route": "/benchssrfsafe/index/index",
+            "sink_class": "ssrf",
+            "vulnerable": false
+        },
+        "TemplateVuln": {
+            "route": "/benchtemplatevuln/index/index",
+            "sink_class": "template_injection",
+            "vulnerable": true
+        },
+        "TemplateSafe": {
+            "route": "/benchtemplatesafe/index/index",
+            "sink_class": "template_injection",
+            "vulnerable": false
+        },
+        "DynamicVuln": {
+            "route": "/benchdynamicvuln/index/index",
+            "sink_class": "dynamic_instantiation",
+            "vulnerable": true
+        },
+        "DynamicSafe": {
+            "route": "/benchdynamicsafe/index/index",
+            "sink_class": "dynamic_instantiation",
+            "vulnerable": false
+        },
+        "MassAssignVuln": {
+            "route": "/benchmassassignvuln/index/index",
+            "sink_class": "mass_assignment",
+            "vulnerable": true
+        },
+        "MassAssignSafe": {
+            "route": "/benchmassassignsafe/index/index",
+            "sink_class": "mass_assignment",
+            "vulnerable": false
+        },
+        "ShellVuln": {
+            "route": "/benchshellvuln/index/index",
+            "sink_class": "command_execution",
+            "vulnerable": true
+        },
+        "ShellSafe": {
+            "route": "/benchshellsafe/index/index",
+            "sink_class": "command_execution",
+            "vulnerable": false
+        },
+        "XmlVuln": {
+            "route": "/benchxmlvuln/index/index",
+            "sink_class": "xxe",
+            "vulnerable": true
+        },
+        "XmlSafe": {
+            "route": "/benchxmlsafe/index/index",
+            "sink_class": "xxe",
+            "vulnerable": false
+        },
+        "SecretVuln": {
+            "route": "/benchsecretvuln/index/index",
+            "sink_class": "secret_exposure",
+            "vulnerable": true
+        },
+        "SecretSafe": {
+            "route": "/benchsecretsafe/index/index",
+            "sink_class": "secret_exposure",
+            "vulnerable": false
+        },
+        "OwnershipVuln": {
+            "route": "/rest/V1/bench/ownershipvuln/:orderId/address",
+            "sink_class": "ownership",
+            "vulnerable": true
+        },
+        "OwnershipSafe": {
+            "route": "/rest/V1/bench/ownershipsafe/:orderId/address",
+            "sink_class": "ownership",
+            "vulnerable": false
+        }
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "FitCheck Security auditor response",
+    "description": "What the auditor model must return for one slice. Checked before any finding is kept; invalid output is retried once, then recorded as an error.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["result", "reason", "findings"],
+    "properties": {
+        "result": {"enum": ["finding", "no_finding"]},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "findings": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["class", "sink", "input_path", "hypothesis", "proof_plan", "confidence"],
+                "properties": {
+                    "class": {"enum": ["sql_injection", "object_injection", "file_write", "file_read", "ssrf", "template_injection", "dynamic_instantiation", "mass_assignment", "ownership", "command_execution", "xxe", "secret_exposure"]},
+                    "sink": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["file", "line"],
+                        "properties": {
+                            "file": {"type": "string", "minLength": 1},
+                            "line": {"type": "integer", "minimum": 1}
+                        }
+                    },
+                    "input_path": {"type": "array", "minItems": 2, "maxItems": 20, "items": {"type": "string", "minLength": 1}},
+                    "hypothesis": {"type": "string", "minLength": 10, "maxLength": 2000},
+                    "proof_plan": {"type": "string", "minLength": 10, "maxLength": 2000},
+                    "confidence": {"enum": ["low", "medium", "high"]}
+                }
+            }
+        }
+    }
+}

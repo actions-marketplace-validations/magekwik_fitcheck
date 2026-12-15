@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<routes>
+    <route url="/V1/flagbad/items/:id" method="GET">
+        <service class="Flag\Bad\Api\ItemRepositoryInterface" method="getById"/>
+        <resources><resource ref="anonymous"/></resources>
+    </route>
+    <route url="/V1/flagbad/info" method="GET">
+        <service class="Flag\Bad\Api\InfoInterface" method="get"/>
+        <resources><resource ref="anonymous"/></resources>
+    </route>
+    <route url="/V1/flagbad/customers/:customerId/cards" method="GET">
+        <service class="Flag\Bad\Api\CardsInterface" method="getList"/>
+        <resources><resource ref="anonymous"/></resources>
+    </route>
+</routes>

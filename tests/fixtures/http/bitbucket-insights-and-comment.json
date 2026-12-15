@@ -5,34 +5,130 @@
         "method": "PUT",
         "url": "http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck",
         "proxy": "http://localhost:29418",
-        "body_contains": ["\"report_type\":\"BUG\"", "\"result\":\"FAILED\"", "\"title\":\"Verdict\""]
+        "body_contains": [
+          "\"report_type\":\"BUG\"",
+          "\"result\":\"FAILED\"",
+          "\"title\":\"Verdict\""
+        ]
       },
-      "response": {"status": 200, "body": {"uuid": "{8c2d8a4b-1111-2222-3333-444455556666}", "external_id": "magekwik-fitcheck", "result": "FAILED"}}
+      "response": {
+        "status": 200,
+        "body": {
+          "uuid": "{8c2d8a4b-1111-2222-3333-444455556666}",
+          "external_id": "magekwik-fitcheck",
+          "result": "FAILED"
+        }
+      }
     },
     {
       "request": {
         "method": "POST",
         "url": "http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/reports/magekwik-fitcheck/annotations",
         "proxy": "http://localhost:29418",
-        "body_contains": ["\"annotation_type\":\"BUG\"", "\"path\":\"docker-compose.yml\"", "\"line\":7", "\"severity\":\"HIGH\""]
+        "body_contains": [
+          "\"annotation_type\":\"BUG\"",
+          "\"path\":\"docker-compose.yml\"",
+          "\"line\":7",
+          "\"severity\":\"HIGH\""
+        ]
       },
-      "response": {"status": 200, "body": [{"uuid": "{aaaa}", "external_id": "fitcheck-x"}]}
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "uuid": "{aaaa}",
+            "external_id": "fitcheck-x"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build",
+        "body_contains": [
+          "\"key\":\"magekwik-fitcheck\"",
+          "\"state\":\"FAILED\"",
+          "Compatibility",
+          "Blocked",
+          "\"url\":\"https://bitbucket.org/acme/store/pipelines/results/12\"",
+          "\"name\":\"FitCheck · Compatibility\""
+        ],
+        "headers": {
+          "Authorization": "Bearer bbat-faketoken0000000000"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "key": "magekwik-fitcheck",
+          "state": "FAILED"
+        }
+      }
     },
     {
       "request": {
         "method": "GET",
         "url": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments?pagelen=100",
-        "headers": {"Authorization": "Bearer bbat-faketoken0000000000"}
+        "headers": {
+          "Authorization": "Bearer bbat-faketoken0000000000"
+        }
       },
-      "response": {"status": 200, "body": {"pagelen": 100, "size": 2, "values": [{"id": 11, "content": {"raw": "Nice"}, "deleted": false}], "next": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments?pagelen=100&page=2"}}
+      "response": {
+        "status": 200,
+        "body": {
+          "pagelen": 100,
+          "size": 2,
+          "values": [
+            {
+              "id": 11,
+              "content": {
+                "raw": "Nice"
+              },
+              "deleted": false
+            }
+          ],
+          "next": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments?pagelen=100&page=2"
+        }
+      }
     },
     {
-      "request": {"method": "GET", "url": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments?pagelen=100&page=2"},
-      "response": {"status": 200, "body": {"pagelen": 100, "values": [{"id": 12, "content": {"raw": "<!-- magekwik-fitcheck -->\nold"}, "deleted": false}]}}
+      "request": {
+        "method": "GET",
+        "url": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments?pagelen=100&page=2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "pagelen": 100,
+          "values": [
+            {
+              "id": 12,
+              "content": {
+                "raw": "<!-- magekwik-fitcheck -->\nold"
+              },
+              "deleted": false
+            }
+          ]
+        }
+      }
     },
     {
-      "request": {"method": "PUT", "url": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments/12", "body_contains": ["\"raw\":\"[\\/\\/]: # (magekwik-fitcheck)\\n### FitCheck: Blocked", "**How to fix**", "_Checked by FitCheck "]},
-      "response": {"status": 200, "body": {"id": 12}}
+      "request": {
+        "method": "PUT",
+        "url": "https://api.bitbucket.org/2.0/repositories/acme/store/pullrequests/9/comments/12",
+        "body_contains": [
+          "\"raw\":\"[\\/\\/]: # (magekwik-fitcheck)\\n### FitCheck: Blocked",
+          "**How to fix**",
+          "_Checked by FitCheck "
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 12
+        }
+      }
     }
   ]
 }

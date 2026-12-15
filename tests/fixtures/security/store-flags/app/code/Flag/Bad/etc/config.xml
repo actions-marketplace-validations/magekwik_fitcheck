@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config>
+    <default>
+        <flag_bad>
+            <security><label>Metrics</label></security>
+        </flag_bad>
+    </default>
+</config>

@@ -13,7 +13,7 @@ namespace Magekwik\FitCheck\Init;
 final class CiSetup
 {
     /** Pinned by tools/set-version.php, like the URLs in wrappers/gitlab. */
-    public const GITLAB_TEMPLATE = 'https://gitlab.com/magekwik/fitcheck/-/raw/1.1.3/legacy/magekwik-fitcheck.gitlab-ci.yml';
+    public const GITLAB_TEMPLATE = 'https://gitlab.com/magekwik/fitcheck/-/raw/1.3.1/legacy/magekwik-fitcheck.gitlab-ci.yml';
 
     private const HEADER = '# MageKwik FitCheck: checks every %s against Adobe\'s compatibility matrix for your Magento version.';
 
@@ -122,14 +122,14 @@ final class CiSetup
         ], $this->subdir !== '' ? [
             '              variables:',
             "                WORKING_DIR: '" . $this->subdir . "'",
-            '                # For one pull request comment, add a repository access token (pullrequest:write)',
-            '                # as the secured variable FITCHECK_ACCESS_TOKEN, then uncomment:',
-            '                # BITBUCKET_ACCESS_TOKEN: $FITCHECK_ACCESS_TOKEN',
+            '                # A repository access token (Repositories: Read, Pull requests: Write) as the secured',
+            '                # variable FITCHECK_ACCESS_TOKEN adds the result to the pull request\'s builds and one comment.',
+            '                BITBUCKET_ACCESS_TOKEN: $FITCHECK_ACCESS_TOKEN',
         ] : [
-            '              # For one pull request comment, add a repository access token (pullrequest:write)',
-            '              # as the secured variable FITCHECK_ACCESS_TOKEN, then uncomment:',
-            '              # variables:',
-            '              #   BITBUCKET_ACCESS_TOKEN: $FITCHECK_ACCESS_TOKEN',
+            '              # A repository access token (Repositories: Read, Pull requests: Write) as the secured',
+            '              # variable FITCHECK_ACCESS_TOKEN adds the result to the pull request\'s builds and one comment.',
+            '              variables:',
+            '                BITBUCKET_ACCESS_TOKEN: $FITCHECK_ACCESS_TOKEN',
         ]);
         $block = array_merge(['  pull-requests:', "    '**':"], $step);
 

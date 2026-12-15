@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<routes>
+    <route url="/V1/bench/ownershipsafe/:orderId/address" method="GET">
+        <service class="Bench\OwnershipSafe\Api\AddressInterface" method="getShippingStreet"/>
+        <resources><resource ref="self"/></resources>
+        <data><parameter name="customerId" force="true">%customer_id%</parameter></data>
+    </route>
+</routes>

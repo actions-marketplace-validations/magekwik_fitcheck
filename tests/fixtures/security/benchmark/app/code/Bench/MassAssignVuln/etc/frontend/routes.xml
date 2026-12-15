@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchmassassignvuln" frontName="benchmassassignvuln"><module name="Bench_MassAssignVuln"/></route></router></config>

@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<routes><route url="/V1/old" method="GET"><service class="Shop\Old\Api\OldInterface" method="get"/><resources><resource ref="anonymous"/></resources></route></routes>

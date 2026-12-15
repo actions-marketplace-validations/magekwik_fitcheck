@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchuploadvuln" frontName="benchuploadvuln"><module name="Bench_UploadVuln"/></route></router></config>

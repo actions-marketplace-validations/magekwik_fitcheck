@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchdynamicsafe" frontName="benchdynamicsafe"><module name="Bench_DynamicSafe"/></route></router></config>

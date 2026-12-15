@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchsqlsafe" frontName="benchsqlsafe"><module name="Bench_SqlSafe"/></route></router></config>

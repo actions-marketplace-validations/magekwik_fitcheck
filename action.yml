@@ -17,7 +17,7 @@ inputs:
     required: false
     default: .
   command:
-    description: check (compare the PR with its base; scans outside a PR) or scan.
+    description: check (compare the PR with its base; scans outside a PR), scan, security:map (FitCheck Security entry-point map) or security:audit (map plus slices; the AI audit needs a model command, and with args "--baseline=.fitcheck/security-baseline.json --fail-on-new" it fails only on something new; see docs/security-map.md). Security output goes to the job summary and fitcheck-security/.
     required: false
     default: check
   comment:

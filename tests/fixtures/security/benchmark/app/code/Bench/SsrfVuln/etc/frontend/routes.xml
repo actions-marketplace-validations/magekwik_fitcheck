@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><router id="standard"><route id="benchssrfvuln" frontName="benchssrfvuln"><module name="Bench_SsrfVuln"/></route></router></config>

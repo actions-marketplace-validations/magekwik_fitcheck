@@ -66,6 +66,32 @@ final class FitcheckCiScriptTest extends TestCase
         self::assertContains('--reporter=gitlab', $args);
     }
 
+    public function testSecurityMapWritesFilesAndSkipsVerdictFlags(): void
+    {
+        $args = $this->args(['FITCHECK_COMMAND' => 'security:map', 'FITCHECK_ARGS' => '--reporter=text']);
+        self::assertSame(['security:map', '--working-dir=' . $this->repo, '--output-dir=fitcheck-security', '--reporter=text'], $args);
+    }
+
+    public function testSecurityAuditPassesTheStoreDirectoryForSarifPaths(): void
+    {
+        $args = $this->args(['FITCHECK_COMMAND' => 'security:audit']);
+        self::assertSame(['security:audit', '--working-dir=' . $this->repo, '--output-dir=fitcheck-security', '--sarif-path-prefix=' . $this->repo], $args);
+    }
+
+    public function testSecurityAuditFailsTheJobOnlyWhenTheCliDoes(): void
+    {
+        file_put_contents($this->bin . '/magekwik-fitcheck', "#!/bin/sh\nmkdir -p fitcheck-security\necho '## compared' > fitcheck-security/report.md\nexit 1\n");
+        $summary = $this->tempDir() . '/summary.md';
+        $env = ['PATH' => $this->bin . ':' . (string) getenv('PATH'), 'HOME' => $this->tempDir(), 'FITCHECK_WORKING_DIR' => $this->repo, 'FITCHECK_COMMAND' => 'security:audit', 'GITHUB_STEP_SUMMARY' => $summary];
+        $process = proc_open(['sh', __DIR__ . '/../../docker/fitcheck-ci'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $this->repo, $env);
+        self::assertIsResource($process);
+        stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        self::assertSame(1, proc_close($process));
+        self::assertStringContainsString('## compared', (string) file_get_contents($summary), 'The report still reaches the job summary.');
+    }
+
     public function testOutsideAPullRequestItScans(): void
     {
         self::assertSame('scan', $this->args([])[0]);
