@@ -45,8 +45,7 @@
     {
       "request": {
         "method": "POST",
-        "url": "http://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build",
-        "proxy": "http://localhost:29418",
+        "url": "https://api.bitbucket.org/2.0/repositories/acme/store/commit/abc123/statuses/build",
         "body_contains": [
           "\"key\":\"magekwik-fitcheck\"",
           "\"state\":\"FAILED\"",
@@ -54,7 +53,10 @@
           "Blocked",
           "\"url\":\"https://bitbucket.org/acme/store/pipelines/results/12\"",
           "\"name\":\"FitCheck · Compatibility\""
-        ]
+        ],
+        "headers": {
+          "Authorization": "Bearer bbat-faketoken0000000000"
+        }
       },
       "response": {
         "status": 201,

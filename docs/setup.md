@@ -90,7 +90,7 @@ If the store uses Dependabot, it prints the link to the ignore rules to copy ([p
 The first pull request shows the result: a check, and on GitHub one comment. For a comment on the other platforms, add one variable:
 
 - **GitLab:** an access token with the `api` scope as the masked CI/CD variable `MAGEKWIK_GITLAB_TOKEN`. Leave Protected unticked: merge request branches are not protected. On GitLab.com Free, use a personal access token.
-- **Bitbucket:** a repository access token with Pull requests: Write as the secured repository variable `FITCHECK_ACCESS_TOKEN`, then uncomment the `BITBUCKET_ACCESS_TOKEN` line `init` wrote.
+- **Bitbucket:** a repository access token with Repositories: Read and Pull requests: Write as the secured repository variable `FITCHECK_ACCESS_TOKEN`. The step `init` wrote already passes it, so the pull request's builds get a **FitCheck · Compatibility** line and one comment. Until the variable exists the step runs without them.
 
 Run `init` again at any time. It keeps what is set up, adds what is missing, and changes nothing else. After you change your local stack, run `init --force` to refresh the config (this also replaces any edits you made to it).
 

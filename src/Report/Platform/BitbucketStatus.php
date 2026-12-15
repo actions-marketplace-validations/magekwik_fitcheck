@@ -6,9 +6,9 @@ namespace Magekwik\FitCheck\Report\Platform;
 
 /**
  * A named line in the pull request's builds panel ("FitCheck · Compatibility: Review · 0 errors"),
- * as other CI services post them: a commit build status (Bitbucket REST API, commit statuses). It is
- * sent through the Pipelines auth proxy first, which needs no credentials; when Bitbucket refuses
- * that, with BITBUCKET_ACCESS_TOKEN if set. A failure is a notice and never changes the exit code.
+ * as other CI services post them: a commit build status (Bitbucket REST API, commit statuses). It needs
+ * BITBUCKET_ACCESS_TOKEN: the Pipelines auth proxy answers commit statuses with HTTP 502 (seen on a
+ * real store on 2026-12-15), so it is not tried. A failure is a notice and never changes the exit code.
  */
 final class BitbucketStatus
 {
@@ -35,27 +35,26 @@ final class BitbucketStatus
         if ($branch !== null) {
             $body['refname'] = $branch;
         }
-        $json = (string) json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $headers = ['Content-Type' => 'application/json', 'Accept' => 'application/json'];
+        $token = $context->env('BITBUCKET_ACCESS_TOKEN');
+        if ($token === null) {
+            $context->notice(sprintf(
+                '"%s" is not in the pull request\'s builds: Bitbucket needs a repository access token for that. Add one with Repositories: Read and Pull requests: Write as the secured variable FITCHECK_ACCESS_TOKEN and pass it as BITBUCKET_ACCESS_TOKEN. The check itself is not affected.',
+                $name,
+            ));
 
-        $response = $context->http->request('POST', 'http://api.bitbucket.org' . $path, $headers, $json, BitbucketReporter::proxy($context));
+            return;
+        }
+        $json = (string) json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $headers = ['Content-Type' => 'application/json', 'Accept' => 'application/json', 'Authorization' => 'Bearer ' . $token];
+        $response = $context->http->request('POST', 'https://api.bitbucket.org' . $path, $headers, $json);
         if ($response->ok()) {
             return;
         }
-        $token = $context->env('BITBUCKET_ACCESS_TOKEN');
-        if ($token !== null) {
-            $response = $context->http->request('POST', 'https://api.bitbucket.org' . $path, $headers + ['Authorization' => 'Bearer ' . $token], $json);
-            if ($response->ok()) {
-                return;
-            }
-        }
         $context->notice(sprintf(
-            'Could not add "%s" to the pull request\'s builds (%s). %s',
+            'Could not add "%s" to the pull request\'s builds (%s).%s',
             $name,
             $response->status === 0 ? 'no answer' : 'HTTP ' . $response->status,
-            $token === null
-                ? 'Add a repository access token with Repositories: Read and Pull requests: Write as the secured variable FITCHECK_ACCESS_TOKEN and pass it as BITBUCKET_ACCESS_TOKEN.'
-                : 'Check that the access token can read the repository.',
+            in_array($response->status, [401, 403, 404], true) ? ' Check that BITBUCKET_ACCESS_TOKEN is a repository access token for this repository with Repositories: Read and Pull requests: Write.' : '',
         ));
     }
 
