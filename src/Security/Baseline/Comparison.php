@@ -25,7 +25,10 @@ final class Comparison
     public const RISKY_FLAGS = ['csrf_exempt', 'no_signature_check', 'missing_admin_resource', 'not_backend_action', 'isallowed_true', 'upload_dir_php', 'state_change_on_get', 'admin_state_change_on_get', 'auth_off_by_default', 'unfiltered_read', 'discloses_platform', 'tls_verify_off', 'forwards_request', 'path_from_url', 'no_owner_check'];
 
     /** Entry types that are a URL of their own. A new one open to anyone fails the check. */
-    public const DOORS = [EntryPoint::CONTROLLER, EntryPoint::ROUTER, EntryPoint::REST, EntryPoint::GRAPHQL, EntryPoint::STRAY_SCRIPT];
+    public const DOORS = [EntryPoint::CONTROLLER, EntryPoint::ROUTER, EntryPoint::REST, EntryPoint::GRAPHQL, EntryPoint::STRAY_SCRIPT, EntryPoint::BUNDLED_APP];
+
+    /** Entry types added in a later map rules version: with an older baseline, a new one of these is listed, not failed. */
+    private const TYPES_SINCE = [EntryPoint::BUNDLED_APP => 2];
 
     /** Higher is harder to reach. */
     private const AUTH_RANK = [AuthLevel::ANONYMOUS => 0, AuthLevel::UNKNOWN => 1, AuthLevel::CUSTOMER => 2, AuthLevel::ADMIN => 3];
@@ -93,6 +96,10 @@ final class Comparison
                 $before = $baseline->entries[$id] ?? null;
             }
             $seen[$id] = true;
+            if ($before === null && $baseline->mapRulesVersion < (self::TYPES_SINCE[$entry->type] ?? 0)) {
+                $ruleChanges[] = ['entry' => $entry, 'reasons' => ['now listed as its own entry point under the new rules']];
+                continue;
+            }
             if ($before === null) {
                 $new[] = $entry;
                 continue;
@@ -155,7 +162,7 @@ final class Comparison
                 MapBuilder::RULES_VERSION,
                 $ruleChanges === []
                     ? 'No existing entry point is rated differently.'
-                    : sprintf('%d existing %s rated lower under the new rules; %s listed but %s not fail the check.', count($ruleChanges), count($ruleChanges) === 1 ? 'entry point is' : 'entry points are', count($ruleChanges) === 1 ? 'it is' : 'they are', count($ruleChanges) === 1 ? 'does' : 'do'),
+                    : sprintf('%d existing %s rated lower or listed differently under the new rules; %s listed but %s not fail the check.', count($ruleChanges), count($ruleChanges) === 1 ? 'entry point is' : 'entry points are', count($ruleChanges) === 1 ? 'it is' : 'they are', count($ruleChanges) === 1 ? 'does' : 'do'),
             );
         }
 

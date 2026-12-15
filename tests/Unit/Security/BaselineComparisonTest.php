@@ -95,7 +95,7 @@ final class BaselineComparisonTest extends TestCase
         self::assertSame([], $comparison->weakened);
         self::assertCount(1, $comparison->ruleChanges);
         self::assertSame(['/shop/orders/new'], array_map(static fn(array $b): string => $b['entry']->route, $comparison->blockingEntries()), 'A new URL open to anyone still fails.');
-        self::assertStringContainsString('1 existing entry point is rated lower under the new rules', implode(' ', $comparison->notes));
+        self::assertStringContainsString('1 existing entry point is rated lower or listed differently under the new rules', implode(' ', $comparison->notes));
 
         $same = Comparison::compare($made, $now, $slices, 1);
         self::assertCount(1, $same->weakened, 'With the same rules it is a weakening, as before.');
@@ -114,5 +114,21 @@ final class BaselineComparisonTest extends TestCase
         } finally {
             unlink($file);
         }
+    }
+
+    /** Map rules 2 list a web application under pub/ as one entry: on a rules 1 baseline it is not a new URL. */
+    public function testABundledAppOnAnOlderBaselineDoesNotFail(): void
+    {
+        $app = new EntryPoint(EntryPoint::BUNDLED_APP, '/wp/', 'ANY', AuthLevel::ANONYMOUS, 'test', '(none)', Origin::CUSTOM, null, null, 'pub/wp/wp-includes/version.php', 1, true, null, ['bundled_app']);
+        $map = new SurfaceMap(new Inventory([], true, true, false, []), [$app], [], []);
+        $slices = new SliceSet([], [], [], 1, 6);
+        $rulesOne = new Baseline([], [], [], false, 1, 1, 6, null, '2026-12-15', '1.2.0', 1);
+
+        $comparison = Comparison::compare($rulesOne, $map, $slices, 1);
+        self::assertSame([], $comparison->blockingEntries());
+        self::assertCount(1, $comparison->ruleChanges);
+
+        $current = new Baseline([], [], [], false, 1, 1, 6, null, '2026-12-15', 'test');
+        self::assertCount(1, Comparison::compare($current, $map, $slices, 1)->blockingEntries(), 'Added in a pull request, it is a new URL open to anyone.');
     }
 }

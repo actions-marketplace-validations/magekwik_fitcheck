@@ -9,6 +9,7 @@ flags are the public API.
 
 ### Changed
 
+- Security map: a web application committed under `pub/` (WordPress so far) is one entry point with its version, instead of one per PHP file. On a real store a WordPress install made 1,605 of 1,683 entries. PHP files in its upload folder are still listed one by one. Map rules version 2.
 - Security baseline: records the map rules version (`map_rules_version`). After a FitCheck upgrade that changes how entry points are rated, existing entry points rated lower are listed but no longer fail an unrelated pull request until the baseline is updated on the main branch. Baselines from 1.2.0 keep working and count as version 1.
 
 ## [1.2.0] - 2026-12-14
