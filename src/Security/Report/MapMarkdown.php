@@ -178,6 +178,15 @@ final class MapMarkdown
                 $out[] = sprintf('%d %s: %s', count($entries), count($entries) === 1 ? $one : $many, self::examples($entries));
             }
         }
+        foreach ($map->ofType(EntryPoint::BUNDLED_APP) as $app) {
+            $out[] = sprintf(
+                '%s %s is installed under `pub%s` (%d PHP files anyone can request). It has its own security releases: check it is on the latest one. FitCheck does not check versions online.',
+                is_string($app->extra['app'] ?? null) ? $app->extra['app'] : 'A web application',
+                is_string($app->extra['version'] ?? null) ? $app->extra['version'] : '(version not found)',
+                rtrim($app->route, '/'),
+                is_int($app->extra['php_files'] ?? null) ? $app->extra['php_files'] : 0,
+            );
+        }
         $strays = array_filter($map->ofType(EntryPoint::STRAY_SCRIPT), static fn(EntryPoint $e): bool => !$e->has('upload_dir_php'));
         if ($strays !== []) {
             $out[] = sprintf('%d PHP %s under pub/ that Magento does not ship: %s', count($strays), count($strays) === 1 ? 'file' : 'files', self::examples(array_values($strays)));

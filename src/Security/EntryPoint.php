@@ -15,6 +15,7 @@ final class EntryPoint
     public const PLUGIN = 'plugin';
     public const OBSERVER = 'observer';
     public const STRAY_SCRIPT = 'stray_script';
+    public const BUNDLED_APP = 'bundled_app';
     public const CRON = 'cron';
     public const CONSUMER = 'consumer';
     public const TEMPLATE_DIRECTIVE = 'template_directive';
@@ -28,6 +29,7 @@ final class EntryPoint
         self::PLUGIN => 'Plugin on a reachable class',
         self::OBSERVER => 'Observer on a guest event',
         self::STRAY_SCRIPT => 'Script under pub/',
+        self::BUNDLED_APP => 'Web application under pub/',
         self::CRON => 'Cron job (second order)',
         self::CONSUMER => 'Queue consumer (second order)',
         self::TEMPLATE_DIRECTIVE => 'Template filter call',
@@ -45,7 +47,8 @@ final class EntryPoint
         'preference_override' => 'core handler replaced by a preference',
         'extended' => 'core entry point with custom or private code attached',
         'customer_bound' => 'customer ID forced from the token',
-        'upload_dir_php' => 'PHP file in pub/media or pub/static, a common web shell location',
+        'upload_dir_php' => 'PHP file in pub/media, pub/static or an upload folder, a common web shell location',
+        'bundled_app' => 'a separate web application under pub/ with its own security releases; check it is on the latest one',
         'state_change_on_get' => 'changes data on a GET request with no form key check, so a link can make a logged-in user do it (CSRF)',
         'admin_state_change_on_get' => 'admin action that changes data on a GET request with no form key check; only the admin secret URL key stops CSRF',
         'auth_off_by_default' => 'its access check runs only when a setting is on, and the setting is off by default',

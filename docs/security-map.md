@@ -58,6 +58,7 @@ Custom and private entry points are listed one by one. Core and public ones are 
 | Page output plugin | `<plugin>` in `di.xml` (global, frontend) on a core method that builds or sends the storefront page, listed in `data/security/flag-rules.json` (`output_hooks`), such as `LayoutInterface::getOutput()` or `AbstractBlock::toHtml()` | Anonymous: it runs for every visitor, on HTML that can hold visitor-supplied text |
 | Observer | `events.xml` (global, frontend, webapi_rest, graphql) on an event in `data/security/guest-events.json` | Anonymous |
 | Script under pub/ | Any `.php` under `pub/` that Magento does not ship | Anonymous |
+| Web application under pub/ | A known application committed under `pub/` (`bundled_apps` in `flag-rules.json`; WordPress so far), found by a marker file and listed once with its version and flag `bundled_app`. Its own PHP files are not listed one by one, except in its upload folders (`wp-content/uploads`), where they get `upload_dir_php`. FitCheck does not check online whether the version is the latest | Anonymous |
 | Cron job, queue consumer | `etc/crontab.xml`, `etc/queue_consumer.xml` | Second order: listed, not in the headline count. Which tables they read is traced in stage 3 |
 | Template filter call | `->filter()` on the CMS, email or widget template filter | Unknown until stage 3 links it to its caller |
 
@@ -139,7 +140,7 @@ Running every slice through a model on every pull request is slow and costly. A 
 
 **What fails the check** (exit 1, only with `--fail-on-new`):
 
-- a new URL (controller, router, REST route, GraphQL operation or stray script) in a custom or private module that anyone can call without logging in. A new plugin or observer adds no URL, so it fails the check only with a risky flag or a finding;
+- a new URL (controller, router, REST route, GraphQL operation, stray script or web application under `pub/`) in a custom or private module that anyone can call without logging in. A new plugin or observer adds no URL, so it fails the check only with a risky flag or a finding;
 - a new entry point of any kind with a risky flag (CSRF switched off, no `ADMIN_RESOURCE`, `_isAllowed()` returning true, an admin URL that is not a backend action, a webhook with no visible signature check, a PHP file in `pub/media` or `pub/static`, a GET action that changes data without a form key, an access check off by default, an anonymous read with no visibility filter, a version disclosure, TLS checks switched off, an open relay, a file path from a URL, a private record loaded with no owner check);
 - an existing entry point that got weaker: a lower auth level (admin or customer to anyone) or a new risky flag;
 - a new candidate finding.

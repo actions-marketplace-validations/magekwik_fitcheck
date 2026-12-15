@@ -31,7 +31,7 @@ final class SecurityMapCommandTest extends TestCase
         $tester = $this->map(['--working-dir' => self::EXPOSED]);
         self::assertSame(0, $tester->getStatusCode());
         $display = $tester->getDisplay();
-        self::assertStringContainsString('Anonymous entry points in custom and private modules: 16', $display);
+        self::assertStringContainsString('Anonymous entry points in custom and private modules: 18', $display);
         self::assertStringContainsString('POST /blog/post/like', $display);
         self::assertStringContainsString('CSRF check switched off', $display);
         self::assertStringContainsString('Disabled modules, not mapped (1): Shop_Old', $display);
@@ -41,7 +41,7 @@ final class SecurityMapCommandTest extends TestCase
     public function testMarkdownIsTheJobSummary(): void
     {
         $display = $this->map(['--working-dir' => self::EXPOSED, '--reporter' => 'markdown'])->getDisplay();
-        self::assertStringContainsString('**27 entry points in custom and private modules, 16 anonymous.**', $display);
+        self::assertStringContainsString('**29 entry points in custom and private modules, 18 anonymous.**', $display);
         self::assertStringContainsString('1 private module was not mapped because vendor/ is not installed', $display);
         self::assertStringContainsString('| Private (paid or Marketplace), 1 module not mapped | 3 |', $display);
         self::assertStringContainsString('1 webhook-like entry point with no visible signature or secret check', $display);

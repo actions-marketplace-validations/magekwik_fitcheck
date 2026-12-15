@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-15 (FitCheck Security: web applications under pub/)
+
+- **A known web application under `pub/` is one entry point with its version** (`bundled_apps` in `flag-rules.json`, found by a marker file; WordPress first). Found on Kishore's store while testing PR #34 of its repository: WordPress under `pub/wp` made 1,605 of the map's 1,683 entries and buried the rest, and it was 7.1.2 while 7.1.5 and 7.2 were out (api.wordpress.org, checked by hand on 2026-12-15).
+- **FitCheck does not check whether the version is the latest.** That would be a new network call (hard rule 2) or a bundled list of latest versions that goes stale (rules 1 and 8). The report names the app and version and says to check it.
+- **PHP files in the app's upload folders are still listed one by one** with `upload_dir_php`: that is where web shells are planted, and grouping them would hide one.
+- **Map rules version 2.** With a rules 1 baseline, a new `bundled_app` entry is listed as a rule change instead of failing as a new URL (`Comparison::TYPES_SINCE`); its old one-file entries show as removed, which never fails. Checked on the same store: PR #34 still fails on its 4 new licence URLs only.
+
 ## 2026-12-14 (FitCheck Security: map rules version in the baseline)
 
 - **The baseline records `map_rules_version` (`MapBuilder::RULES_VERSION`).** Closes the known limit in 1.2.0: a FitCheck upgrade that rates an entry point lower failed the next unrelated pull request. With a different version, such changes are listed in the report and `comparison.json` (`map_rule_changes`) but do not fail; new entry points and new findings still fail. Failing nothing at all after an upgrade was rejected: a pull request that adds a new open URL must still fail on the day the store upgrades FitCheck.
