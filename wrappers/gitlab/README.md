@@ -46,7 +46,7 @@ For instances without components or inputs (before 15.11), include the plain tem
 
 ```yaml
 include:
-  - remote: 'https://gitlab.com/magekwik/fitcheck/-/raw/1.2.0/legacy/magekwik-fitcheck.gitlab-ci.yml'
+  - remote: 'https://gitlab.com/magekwik/fitcheck/-/raw/1.2.1/legacy/magekwik-fitcheck.gitlab-ci.yml'
 
 variables:
   FITCHECK_FAIL_ON: review
