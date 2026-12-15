@@ -9,6 +9,7 @@ use Magekwik\FitCheck\Security\Baseline\Baseline;
 use Magekwik\FitCheck\Security\Baseline\Comparison;
 use Magekwik\FitCheck\Security\EntryPoint;
 use Magekwik\FitCheck\Security\Inventory\Inventory;
+use Magekwik\FitCheck\Security\MapBuilder;
 use Magekwik\FitCheck\Security\Origin;
 use Magekwik\FitCheck\Security\Slice\SliceSet;
 use Magekwik\FitCheck\Security\SurfaceMap;
@@ -78,5 +79,40 @@ final class BaselineComparisonTest extends TestCase
 
         $flagged = Comparison::compare($baseline, $map($route('POST', ['no_owner_check'])), $slices, 1);
         self::assertCount(1, $flagged->weakened, 'Flags are still compared with the old entry.');
+    }
+
+    /** After a FitCheck upgrade with new map rules, existing entry points rated lower do not fail an unrelated pull request. */
+    public function testOlderMapRulesListChangesWithoutFailing(): void
+    {
+        $entry = static fn(string $route, string $auth, array $flags = []): EntryPoint => new EntryPoint(EntryPoint::CONTROLLER, $route, 'GET', $auth, 'test', 'Shop_Module', Origin::CUSTOM, 'Shop\Module\Handler', 'execute', null, null, true, null, $flags);
+        $map = static fn(EntryPoint ...$e): SurfaceMap => new SurfaceMap(new Inventory([], true, true, false, []), $e, [], []);
+        $slices = new SliceSet([], [], [], 1, 6);
+        $made = Baseline::fromRun($map($entry('/shop/orders/view', AuthLevel::CUSTOMER)), $slices, [], [], 1, null, '2026-12-14', 'test');
+        $older = new Baseline($made->entries, $made->slices, [], false, 1, 1, 6, null, '2026-12-14', 'test', MapBuilder::RULES_VERSION - 1);
+        $now = $map($entry('/shop/orders/view', AuthLevel::ANONYMOUS, ['no_owner_check']), $entry('/shop/orders/new', AuthLevel::ANONYMOUS));
+
+        $comparison = Comparison::compare($older, $now, $slices, 1);
+        self::assertSame([], $comparison->weakened);
+        self::assertCount(1, $comparison->ruleChanges);
+        self::assertSame(['/shop/orders/new'], array_map(static fn(array $b): string => $b['entry']->route, $comparison->blockingEntries()), 'A new URL open to anyone still fails.');
+        self::assertStringContainsString('1 existing entry point is rated lower under the new rules', implode(' ', $comparison->notes));
+
+        $same = Comparison::compare($made, $now, $slices, 1);
+        self::assertCount(1, $same->weakened, 'With the same rules it is a weakening, as before.');
+        self::assertSame([], $same->ruleChanges);
+    }
+
+    /** Baselines written by FitCheck 1.2.0 have no map_rules_version: they were made with rules 1. */
+    public function testBaselinesWithoutAMapRulesVersionAreVersionOne(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'fcb');
+        $data = (new Baseline([], [], [], false, 1, 1, 6, null, '2026-12-14', '1.2.0'))->toArray();
+        unset($data['map_rules_version']);
+        file_put_contents($file, json_encode($data));
+        try {
+            self::assertSame(1, Baseline::load($file)->mapRulesVersion);
+        } finally {
+            unlink($file);
+        }
     }
 }

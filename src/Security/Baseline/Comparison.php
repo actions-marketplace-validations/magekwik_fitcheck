@@ -7,6 +7,7 @@ namespace Magekwik\FitCheck\Security\Baseline;
 use Magekwik\FitCheck\Security\Audit\Finding;
 use Magekwik\FitCheck\Security\AuthLevel;
 use Magekwik\FitCheck\Security\EntryPoint;
+use Magekwik\FitCheck\Security\MapBuilder;
 use Magekwik\FitCheck\Security\Origin;
 use Magekwik\FitCheck\Security\Slice\Slice;
 use Magekwik\FitCheck\Security\Slice\SliceSet;
@@ -37,6 +38,7 @@ final class Comparison
      * @param list<Slice> $stale unchanged slices with no usable verdict, or one made under other rules
      * @param array<string, array{slice: Slice, verdict: string, findings: list<array<string, mixed>>}> $reused unchanged slices with a verdict, by slice ID
      * @param list<string> $notes
+     * @param list<array{entry: EntryPoint, reasons: list<string>}> $ruleChanges entry points rated lower only because the map rules changed since the baseline; listed, never blocking
      */
     public function __construct(
         public readonly Baseline $baseline,
@@ -48,6 +50,7 @@ final class Comparison
         public readonly array $reused,
         public readonly array $notes,
         public readonly int $sliceCount = 0,
+        public readonly array $ruleChanges = [],
     ) {}
 
     public function unchanged(): int
@@ -67,6 +70,11 @@ final class Comparison
         }
         $compared = static fn(string $origin): bool => !$skipPrivate || $origin !== Origin::PRIVATE;
 
+        // With other map rules, an entry point rated lower may only reflect the new rules (a new
+        // flag, a login check no longer trusted). Those are listed, not failed, until the baseline
+        // is updated on the main branch; new entry points still fail as usual.
+        $sameMapRules = $baseline->mapRulesVersion === MapBuilder::RULES_VERSION;
+        $ruleChanges = [];
         $new = [];
         $weakened = [];
         $seen = [];
@@ -98,8 +106,10 @@ final class Comparison
                     $reasons[] = EntryPoint::FLAG_TEXT[$flag];
                 }
             }
-            if ($reasons !== []) {
+            if ($reasons !== [] && $sameMapRules) {
                 $weakened[] = ['entry' => $entry, 'reasons' => $reasons];
+            } elseif ($reasons !== []) {
+                $ruleChanges[] = ['entry' => $entry, 'reasons' => $reasons];
             }
         }
         $removed = [];
@@ -138,7 +148,18 @@ final class Comparison
             }
         }
 
-        return new self($baseline, $new, $weakened, $removed, $changed, $stale, $reused, $notes, count($slices->slices));
+        if (!$sameMapRules) {
+            $notes[] = sprintf(
+                'The baseline was made with map rules %d and this FitCheck uses %d. %s Update the baseline on the main branch (--update-baseline) to compare with the new rules.',
+                $baseline->mapRulesVersion,
+                MapBuilder::RULES_VERSION,
+                $ruleChanges === []
+                    ? 'No existing entry point is rated differently.'
+                    : sprintf('%d existing %s rated lower under the new rules; %s listed but %s not fail the check.', count($ruleChanges), count($ruleChanges) === 1 ? 'entry point is' : 'entry points are', count($ruleChanges) === 1 ? 'it is' : 'they are', count($ruleChanges) === 1 ? 'does' : 'do'),
+            );
+        }
+
+        return new self($baseline, $new, $weakened, $removed, $changed, $stale, $reused, $notes, count($slices->slices), $ruleChanges);
     }
 
     /**
@@ -233,6 +254,7 @@ final class Comparison
             'blocking_findings' => array_map(static fn(Finding $f): string => $f->fingerprint(), $blockingFindings),
             'new_entries' => array_map(static fn(EntryPoint $e): string => $e->id(), $this->newEntries),
             'weakened' => array_map(static fn(array $w): array => ['id' => $w['entry']->id(), 'reasons' => $w['reasons']], $this->weakened),
+            'map_rule_changes' => array_map(static fn(array $w): array => ['id' => $w['entry']->id(), 'entry' => $w['entry']->display(), 'reasons' => $w['reasons']], $this->ruleChanges),
             'removed' => $this->removed,
             'slices_changed' => array_map(static fn(Slice $s): string => $s->id(), $this->changed),
             'slices_stale' => array_map(static fn(Slice $s): string => $s->id(), $this->stale),

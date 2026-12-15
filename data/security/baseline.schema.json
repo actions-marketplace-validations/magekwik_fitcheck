@@ -10,6 +10,7 @@
         "tool_version": {"type": "string"},
         "provider": {"type": ["string", "null"]},
         "vendor_installed": {"type": "boolean"},
+        "map_rules_version": {"type": "integer", "description": "Version of the map rules the entries were rated with. Missing in baselines from FitCheck 1.2.0, which used version 1."},
         "sink_catalogue_version": {"type": "integer"},
         "prompt_version": {"type": "integer"},
         "depth": {"type": "integer"},

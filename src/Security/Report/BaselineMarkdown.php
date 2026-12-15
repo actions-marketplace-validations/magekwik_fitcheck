@@ -41,6 +41,15 @@ final class BaselineMarkdown
             }
             $lines[] = '';
         }
+        if ($comparison->ruleChanges !== []) {
+            $lines[] = '### Rated lower by newer map rules (not failing)';
+            $lines[] = '';
+            foreach ($comparison->ruleChanges as $item) {
+                $e = $item['entry'];
+                $lines[] = sprintf('- `%s` in %s (%s): %s. `%s`', $e->display(), $e->module, $e->id(), implode('; ', $item['reasons']), $e->handler());
+            }
+            $lines[] = '';
+        }
         if ($blockingFindings !== []) {
             $lines[] = '### New candidate findings';
             $lines[] = '';
