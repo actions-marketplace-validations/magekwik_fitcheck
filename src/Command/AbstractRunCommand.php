@@ -79,7 +79,7 @@ abstract class AbstractRunCommand extends Command
             foreach ($reporters as [$reporter, $file]) {
                 if ($reporter instanceof PlatformReporter) {
                     // Reporter failures never change the exit code: one notice line, then carry on.
-                    $platform = new PlatformContext($env, new StreamHttpClient(), $setup->workingDir, $errorOutput);
+                    $platform = new PlatformContext($env, new StreamHttpClient(), $setup->workingDir, $errorOutput, $setup->failOn);
                     try {
                         $reporter->publish($report, $platform, $output);
                     } catch (\Throwable $e) {

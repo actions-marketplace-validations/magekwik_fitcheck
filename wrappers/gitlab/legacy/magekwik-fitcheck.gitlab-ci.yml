@@ -3,11 +3,11 @@
 #
 # Usage in .gitlab-ci.yml:
 #   include:
-#     - remote: 'https://gitlab.com/magekwik/fitcheck/-/raw/1.2.2/legacy/magekwik-fitcheck.gitlab-ci.yml'
+#     - remote: 'https://gitlab.com/magekwik/fitcheck/-/raw/1.3.0/legacy/magekwik-fitcheck.gitlab-ci.yml'
 # or, from a mirror on your own instance:
 #   include:
 #     - project: 'tools/magekwik-fitcheck'
-#       ref: '1.2.2'
+#       ref: '1.3.0'
 #       file: '/legacy/magekwik-fitcheck.gitlab-ci.yml'
 #
 # Settings are CI/CD variables; override them in your own variables: block.

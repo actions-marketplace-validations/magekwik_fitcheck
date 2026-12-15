@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-15 (Bitbucket: named build lines)
+
+- **FitCheck posts commit build statuses on Bitbucket: "FitCheck · Compatibility" and "FitCheck · Security".** Kishore saw only Bitbucket's own "Pipeline - pullrequests: **" line on a pull request and asked for a custom label like other CI services show. That label is a commit build status (REST API, commit statuses: key, state, name, description, url, refname; https://developer.atlassian.com/cloud/bitbucket/rest/api-group-commit-statuses/). The pipeline's own line cannot be renamed.
+- **Proxy first, token as the fallback.** Atlassian documents the Pipelines auth proxy for the Reports API (https://support.atlassian.com/bitbucket-cloud/docs/code-insights/); whether it also accepts commit statuses was not verified before release. If it refuses, `BITBUCKET_ACCESS_TOKEN` is used when set, else one notice says to add it. The token is never sent through the proxy.
+- **The line passes or fails as the step does:** compatibility by `--fail-on`, security by `--fail-on-new`. Without `--fail-on-new` the security line says "To review" and passes.
+- **Minor release (1.3.0):** a new visible behaviour, no change to verdicts or exit codes.
+
 ## 2026-12-15 (init in a repository Git cannot read)
 
 - **When Git cannot read the repository, `init` still copies the local stack, and says it could not tell whether the file is committed.** Found adding FitCheck to Kishore's store from a git worktree run in Docker: the worktree's `.git` points outside the mount, `git ls-files` failed, and `init` wrote "which Git does not track" for a committed `.env`, so each finding appeared twice. Copying stays the default: not copying would lose the stack when `.env` really is untracked, which makes every pull request Review. A normal clone, in Docker or not, was already right and is unchanged.

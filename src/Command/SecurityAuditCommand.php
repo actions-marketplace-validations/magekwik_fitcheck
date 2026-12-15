@@ -6,6 +6,9 @@ namespace Magekwik\FitCheck\Command;
 
 use Magekwik\FitCheck\Application;
 use Magekwik\FitCheck\Data\DataPaths;
+use Magekwik\FitCheck\Http\StreamHttpClient;
+use Magekwik\FitCheck\Report\Platform\BitbucketStatus;
+use Magekwik\FitCheck\Report\Platform\PlatformContext;
 use Magekwik\FitCheck\Security\Audit\Auditor;
 use Magekwik\FitCheck\Security\Audit\AuditPrompt;
 use Magekwik\FitCheck\Security\Audit\AuditResult;
@@ -22,6 +25,7 @@ use Magekwik\FitCheck\Security\Slice\SinkCatalogue;
 use Magekwik\FitCheck\Security\Slice\Slice;
 use Magekwik\FitCheck\Security\Slice\Slicer;
 use Magekwik\FitCheck\Security\Slice\SliceSet;
+use Magekwik\FitCheck\Security\SurfaceMap;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -208,11 +212,35 @@ final class SecurityAuditCommand extends Command
             default => $this->text($slices->toArray($version), $audit, $skipped, $outputDir, $comparison, $notReviewed, $baselineNote, $written),
         }, false, OutputInterface::OUTPUT_RAW);
 
-        if ($failOnNew && $comparison !== null && count($comparison->blockingEntries()) + count($comparison->blockingFindings($audit->findings ?? [])) > 0) {
-            return 1;
+        $blocking = $comparison === null ? 0 : count($comparison->blockingEntries()) + count($comparison->blockingFindings($audit->findings ?? []));
+        $failed = $failOnNew && $blocking > 0;
+        $env = PlatformContext::processEnv();
+        if (($env['BITBUCKET_BUILD_NUMBER'] ?? '') !== '') {
+            [$passed, $description] = self::statusLine($comparison, $blocking, $failed, $map);
+            BitbucketStatus::post(new PlatformContext($env, new StreamHttpClient(), $workingDir, $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output), 'fitcheck-security', 'FitCheck · Security', $passed, $description);
         }
 
-        return 0;
+        return $failed ? 1 : 0;
+    }
+
+    /**
+     * The line shown in a pull request's builds panel.
+     *
+     * @return array{0: bool, 1: string}
+     */
+    public static function statusLine(?Comparison $comparison, int $blocking, bool $failed, SurfaceMap $map): array
+    {
+        if ($comparison === null) {
+            $open = count($map->anonymousAudited());
+
+            return [true, sprintf('Mapped · %d %s open to anyone in custom and private code (no baseline to compare with)', $open, $open === 1 ? 'entry point' : 'entry points')];
+        }
+        $needs = sprintf('%d new %s a decision', $blocking, $blocking === 1 ? 'item needs' : 'items need');
+        if ($blocking === 0) {
+            return [true, sprintf('Passed · %s · %d %s unchanged', $needs, $comparison->unchanged(), $comparison->unchanged() === 1 ? 'path' : 'paths')];
+        }
+
+        return [!$failed, ($failed ? 'Failed · ' : 'To review · ') . $needs];
     }
 
     /**

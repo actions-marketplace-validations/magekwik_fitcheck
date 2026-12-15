@@ -13,7 +13,7 @@ namespace Magekwik\FitCheck\Init;
 final class CiSetup
 {
     /** Pinned by tools/set-version.php, like the URLs in wrappers/gitlab. */
-    public const GITLAB_TEMPLATE = 'https://gitlab.com/magekwik/fitcheck/-/raw/1.2.2/legacy/magekwik-fitcheck.gitlab-ci.yml';
+    public const GITLAB_TEMPLATE = 'https://gitlab.com/magekwik/fitcheck/-/raw/1.3.0/legacy/magekwik-fitcheck.gitlab-ci.yml';
 
     private const HEADER = '# MageKwik FitCheck: checks every %s against Adobe\'s compatibility matrix for your Magento version.';
 
