@@ -7,6 +7,14 @@ flags are the public API.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-15
+
+### Fixed
+
+- Bitbucket: the **FitCheck · Compatibility** and **FitCheck · Security** lines in the pull request's builds need `BITBUCKET_ACCESS_TOKEN`. The Pipelines proxy answers them with HTTP 502, so FitCheck no longer tries it; without the token each step prints one notice saying what to add, and the check runs as before. A refused token (401, 403, 404) gets a notice naming the permissions it needs.
+- `init` on Bitbucket writes `BITBUCKET_ACCESS_TOKEN: $FITCHECK_ACCESS_TOKEN` as an active line, so adding the secured variable is the only step left. An unset variable is ignored.
+- Notices start with "FitCheck:" instead of "MageKwik FitCheck:".
+
 ## [1.3.0] - 2026-12-15
 
 ### Added
@@ -123,7 +131,8 @@ flags are the public API.
 - Renovate preset (`presets/renovate/magento.json`) and Dependabot snippet (`presets/dependabot/magento.yml`), linked from MK010.
 - Demo repository builder (`tools/demo-repo.sh`, `docs/demo-repos.md`) and wrapper releases in the release workflow (`tools/set-version.php`).
 
-[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/magekwik/fitcheck/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/magekwik/fitcheck/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/magekwik/fitcheck/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/magekwik/fitcheck/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/magekwik/fitcheck/compare/v1.2.0...v1.2.1

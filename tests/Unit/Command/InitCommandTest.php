@@ -250,6 +250,7 @@ final class InitCommandTest extends TestCase
         $data = Yaml::parseFile($dir . '/bitbucket-pipelines.yml');
         self::assertIsArray($data);
         self::assertSame('docker://magekwik/fitcheck-pipe:1', $data['pipelines']['pull-requests']['**'][0]['step']['script'][0]['pipe']);
+        self::assertSame(['BITBUCKET_ACCESS_TOKEN' => '$FITCHECK_ACCESS_TOKEN'], $data['pipelines']['pull-requests']['**'][0]['step']['script'][0]['variables'], 'the builds line needs the token; an unset variable is ignored');
 
         $dir = $this->repo();
         file_put_contents($dir . '/bitbucket-pipelines.yml', "image: php:8.3\npipelines:\n    default:\n        - step:\n            script: [make]\n");
