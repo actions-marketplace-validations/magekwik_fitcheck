@@ -2,6 +2,10 @@
 
 Newest first. One entry per decision: date, decision, reason, source if it rests on an external fact.
 
+## 2026-12-15 (init in a repository Git cannot read)
+
+- **When Git cannot read the repository, `init` still copies the local stack, and says it could not tell whether the file is committed.** Found adding FitCheck to Kishore's store from a git worktree run in Docker: the worktree's `.git` points outside the mount, `git ls-files` failed, and `init` wrote "which Git does not track" for a committed `.env`, so each finding appeared twice. Copying stays the default: not copying would lose the stack when `.env` really is untracked, which makes every pull request Review. A normal clone, in Docker or not, was already right and is unchanged.
+
 ## 2026-12-15 (FitCheck Security: web applications under pub/)
 
 - **A known web application under `pub/` is one entry point with its version** (`bundled_apps` in `flag-rules.json`, found by a marker file; WordPress first). Found on Kishore's store while testing PR #34 of its repository: WordPress under `pub/wp` made 1,605 of the map's 1,683 entries and buried the rest, and it was 7.1.2 while 7.1.5 and 7.2 were out (api.wordpress.org, checked by hand on 2026-12-15).
